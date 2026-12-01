@@ -789,6 +789,26 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 #gordijnPaneel .modal { max-width:620px; position:relative; padding:0; background:none; border:0; box-shadow:none; }
 #gordijnPaneel .card.gordijn { margin:0; }
 .tile.gp-laag .t-state { color:var(--amber); }
+.card.tile.bv-ok .t-top .ico { color:var(--green); background:var(--green-dim); }
+.card.tile.bv-let .t-top .ico { color:var(--amber); background:var(--amber-dim); } .tile.bv-let .t-state { color:var(--amber); }
+.tile.bv-alarm { border-color:var(--red); background:linear-gradient(180deg, var(--red-dim), var(--bg-card)); } .card.tile.bv-alarm .t-top .ico { color:#fff; background:var(--red); } .tile.bv-alarm .t-state { color:var(--red); font-weight:700; }
+#bevPaneel .modal { max-width:560px; }
+.bv-sec { font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--text-muted); text-transform:uppercase; margin:12px 2px 6px; }
+.bv-seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--bg-inset); padding:4px; border-radius:12px; border:1px solid var(--border); }
+.bv-seg button { position:relative; overflow:hidden; min-height:58px; border-radius:9px; border:0; background:none; color:var(--text-muted); font:inherit; font-weight:700; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; }
+.bv-seg button svg { width:20px; height:20px; } .bv-seg button.on { background:var(--amber-dim); color:var(--amber); box-shadow:inset 0 0 0 1px rgba(245,165,36,.6); }
+.bv-seg button.vraag { background:var(--red-dim); color:var(--red); box-shadow:inset 0 0 0 1px var(--red); }
+.bv-seg button small { font-size:11px; font-weight:600; opacity:.85; }
+.bv-rij { display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 12px; border-radius:12px; border:1px solid var(--border); background:var(--bg-inset); }
+.bv-rij + .bv-rij { margin-top:6px; } .bv-rij .ico { width:36px; height:36px; } .bv-rij .ico svg { width:18px; height:18px; }
+.bv-rij b { display:block; font-size:14px; } .bv-rij small { display:block; font-size:12px; color:var(--text-muted); }
+.bv-rij .st { margin-left:auto; font-weight:700; font-size:13px; white-space:nowrap; }
+.bv-rij.open { border-color:var(--amber-border, rgba(245,165,36,.55)); } .bv-rij.open .st { color:var(--amber); }
+.bv-rij.dicht .st { color:var(--green); } .bv-rij.rood { border-color:var(--red); } .bv-rij.rood .st { color:var(--red); }
+.bv-rij.weg { opacity:.55; }
+.bv-alarmbalk { display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; background:var(--red-dim); border:1px solid var(--red); color:var(--red); font-weight:700; margin-bottom:10px; }
+.bv-alarmbalk .btn { margin-left:auto; }
+.bv-noot { font-size:12px; color:var(--text-muted); margin-top:8px; }
 #gordijnPaneel .gp-sluit { position:absolute; top:12px; right:12px; z-index:2; }
 
 .var-nul { cursor:pointer; position:relative; overflow:hidden; transition:border-color .2s, background-color .2s, transform .1s; user-select:none; }
@@ -1838,6 +1858,17 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
   </div>
 </div>
 
+<div class="overlay" id="bevPaneel">
+  <div class="modal lp" role="dialog" aria-label="Beveiliging">
+    <div class="lp-kop">
+      <div class="ico amber" data-icon="schild"></div>
+      <div class="grow"><h2>Beveiliging</h2><div class="card-sub" id="bvSub"></div></div>
+      <button class="lp-knop" data-bv="sluit" aria-label="Sluiten" data-icon="kruis"></button>
+    </div>
+    <div class="lp-lijst" id="bvInhoud"></div>
+  </div>
+</div>
+
 <div class="overlay" id="gordijnPaneel">
   <div class="modal" role="dialog" aria-label="Gordijnen">
     <button class="lp-knop gp-sluit" data-gp-sluit="1" aria-label="Sluiten" data-icon="kruis"></button>
@@ -1965,8 +1996,21 @@ const CONFIG = {
     { id:'75d83bdd-6e22-4e11-8d12-51328495fd64', naam:'Visite',          soort:'schakelaar', icoon:'users' },
     { id:'4e5db254-7e95-4884-ba36-537fe6029ff3', naam:'Stofzuiger',      soort:'stofzuiger', icoon:'vacuum' },   // "Robotstofzuiger" (eufy)
     { id:'gordijnen',                            naam:'Gordijnen',       soort:'gordijnen',  icoon:'blinds' },    // opent de gordijnen in een pop-up
+    { id:'beveiliging',                          naam:'Beveiliging',     soort:'beveiliging', icoon:'schild' },   // alarm (Heimdall) + deuren/ramen
     { id:'radio',                                naam:'Muziek',          soort:'radio',      icoon:'music' },     // volle breedte onderaan
   ],
+  // Beveiliging: het dashboard zet alleen Heimdall; de flow "*Alarm Heimdal" zet Eufy mee.
+  beveiliging: {
+    heimdall: '35526868-ac1d-4697-826a-965d616bd07b',     // Surveillance (Heimdall)
+    eufy:     'b55b76f7-b0c6-48ae-ae25-15c0ca2d3296',     // Homebase 3 (alleen tonen)
+    standen:  [ { id:'partially_armed', label:'Thuis', icoon:'home', uitleg:'Deels ingeschakeld' },
+                { id:'armed',           label:'Weg',   icoon:'deurUit', uitleg:'Ingeschakeld' },
+                { id:'disarmed',        label:'Uit',   icoon:'power', uitleg:'Uitgeschakeld' } ],
+    contacten: [ ['e00ca790-f895-4f5d-b9ee-2cfcb8456852','Dakraam','raam'], ['a84f128a-a655-4c1b-bf90-479876315fcc','Achterdeur','door'],
+                 ['1bb1aad1-93a1-4ea9-90fd-339cc7236186','Poort','door'], ['0f76364a-ceea-4f03-8fef-c7c2c2daf79b','Schuurtje','door'],
+                 ['4dc3f48f-1a92-433a-8555-29e1a8d76c9e','Wc','door'], ['8048863f-26e5-48dc-a238-e6590377df16','Keukenkast','kast'] ],
+    water:     [ ['21da4b1b-971c-4831-b968-86716358e7e1','Watersensor cv-ketel'] ],
+  },
   // Gordijnen woonkamer: één kaart voor links en rechts samen
   gordijnen: {
     naam:   'Gordijnen woonkamer',
@@ -2162,9 +2206,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '151';
+const DASHBOARD_VERSIE = '152';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'152', datum:'01-12-2026', punten:[ 'Nieuwe tegel Beveiliging (naast de gordijnen): groen als alles dicht is, oranje als er een deur of raam open staat, rood bij alarm of water bij de cv-ketel.', 'Tik erop om het alarm (Heimdall) op Thuis, Weg of Uit te zetten. Staat er iets open, dan vraagt het dashboard eerst om nog een keer te tikken. De Eufy-camera\u2019s volgen via de bestaande flow.', 'In de pop-up zie je ook alle deur- en raamsensoren en de watersensor, en een knop om een afgaand alarm uit te zetten.' ] },
   { v:'151', datum:'01-12-2026', punten:[ 'Hoofddashboard: "Planten water" staat alleen nog als grote kaart als het langer dan 14 dagen geleden is, "Check rookmelders" als het langer dan 31 dagen is. Anders staan ze als klein labeltje met het aantal dagen; tik erop om het getal te zien of aan te passen.', '"Verlichting tuin aan" staat alleen nog op het hoofddashboard als die op Ja staat. De knop staat nu op de tuinpagina, onder de moods.', 'De gordijnen zijn een vierkante tegel geworden (onder Thuiswerken Roy). Tik erop voor de bediening in een pop-up, net als bij de stofzuiger.' ] },
   { v:'150', datum:'26-11-2026', punten:[ 'Pakjes: bij het toevoegen kies je nu de vervoerder (PostNL, DHL, DPD, GLS, UPS enz.). Het dashboard stelt er zelf een voor aan de hand van het volgnummer; herkent het die niet, dan staat hij op "Automatisch herkennen" en kun je hem zelf kiezen. Zo hoeft Parcel Tracker de vervoerder niet meer te raden.' ] },
   { v:'149', datum:'26-11-2026', punten:[ 'Pakjes: een los volgnummer wordt weer goed doorgegeven aan Parcel Tracker. Na een update van die app moet ook de vervoerder worden meegestuurd; het dashboard kiest nu "Automatisch herkennen". Lukt dat toch niet, dan probeert het dashboard het nummer als tekst door te geven.' ] },
@@ -2349,6 +2394,12 @@ const ICONS = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   lijst:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  schild:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  schildOk:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  raam:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M4 12h16"/>',
+  kast:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M10 12h.01M14 12h.01"/>',
+  druppel:'<path d="M12 2.7S6 9 6 14a6 6 0 0 0 12 0c0-5-6-11.3-6-11.3z"/>',
+  deurUit:'<path d="M16 17l5-5-5-5M21 12H9M13 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8"/>',
   vis:'<path d="M3 12c3.2-4.6 9.6-5.6 14-2.4L21 7v10l-4-2.6C12.6 17.6 6.2 16.6 3 12z"/><circle cx="8" cy="11.2" r=".9" fill="currentColor"/>',
   tree:'<path d="M12 22v-6"/><path d="M12 2 5 12h4l-3 4h12l-3-4h4z"/>',
   moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
@@ -2454,6 +2505,15 @@ const zetMood = id => homey(`/api/manager/moods/mood/${id}/set`, { method:'POST'
 const Z = { woon:'9eb2975d-49ea-4033-8db0-105a3e982117', keuken:'2ab5a003-0120-4c01-80f2-a237dcf4ba14', gang:'478cfd92-6475-4214-80d9-27125e39863a',
   bg:'855113f1-f488-4223-b675-2f01270f573e', achter:'5204dc44-8e9c-49e7-aed8-9d5c93330126', voor:'9fc1dda8-dae7-4bde-a0e7-0506f85762f3', thuis:'9919ee1e-ffbc-480b-bc4b-77fb047e9e68' };
 const DEMO_RAW = {
+  '35526868-ac1d-4697-826a-965d616bd07b':['Surveillance','sensor',Z.thuis,{homealarm_state:'disarmed',alarm_heimdall:false}],
+  'b55b76f7-b0c6-48ae-ae25-15c0ca2d3296':['Homebase 3','homealarm',Z.gang,{CMD_SET_ARMING:'home',alarm_generic:false}],
+  'e00ca790-f895-4f5d-b9ee-2cfcb8456852':['Dakraam sensor','sensor',Z.thuis,{alarm_contact:true,measure_battery:100}],
+  'a84f128a-a655-4c1b-bf90-479876315fcc':['Deursensor Achterdeur','sensor',Z.achter,{alarm_contact:false,measure_battery:100}],
+  '1bb1aad1-93a1-4ea9-90fd-339cc7236186':['Deursensor poort','sensor',Z.achter,{alarm_contact:false,measure_battery:83}],
+  '0f76364a-ceea-4f03-8fef-c7c2c2daf79b':['Deursensor schuurtje','sensor',Z.achter,{alarm_contact:false,measure_battery:90}],
+  '4dc3f48f-1a92-433a-8555-29e1a8d76c9e':['Deursensor wc','sensor',Z.gang,{alarm_contact:false,measure_battery:18}],
+  '8048863f-26e5-48dc-a238-e6590377df16':['Deursensor keukenkast','sensor',Z.keuken,{alarm_contact:false,measure_battery:90}],
+  '21da4b1b-971c-4831-b968-86716358e7e1':['Watersensor CV-ketel','sensor',Z.thuis,{alarm_water:false,measure_battery:100}],
   'e47563d9-72ca-40a4-a538-517e3ae88429':['KNMI weather','other',Z.thuis,{current_temp:11,recap:'Droog na regen',expected_today_recap:'bewolkt',expected_today_max_temp:12,expected_today_min_temp:9,expected:'Overdag buien'}],
   '51c4d050-c085-4f94-afd2-9fe91687d94f':['Gas-/Stroomverbruik','sensor',Z.thuis,{measure_power:485,'meter_power.daily':2.7,'meter_gas.daily':0.07}],
   '5e6c8155-f7e7-4023-9557-9c25a54cc5c8':['Zonnepanelen','solarpanel',Z.thuis,{measure_power:0,measure_generation_today:6.1}],
@@ -2767,6 +2827,7 @@ function varKaartHtml(v){
 function tegelHtml(t){
   if(t.soort === 'radio') return radioTegelHtml(t);
   if(t.soort === 'gordijnen') return gordijnTegelHtml(t);
+  if(t.soort === 'beveiliging') return bevTegelHtml(t);
   const d = dev(t.id);
   if(!d) return '';
   const offline = d.available === false;
@@ -2801,7 +2862,7 @@ function tegelHtml(t){
 function tekenTegels(){ if(gordijnSleept) return;   // niet verversen terwijl je een gordijn versleept
   const tg = CONFIG.tegels.map(tegelHtml), iRadio = CONFIG.tegels.findIndex(t => t.soort === 'radio');
   if(kerstAan()) tg.splice(iRadio < 0 ? tg.length : iRadio, 0, kerstKaartHtml());
-  $('tegels').innerHTML = tg.join(''); tekenGordijnen(); }
+  $('tegels').innerHTML = tg.join(''); tekenGordijnen(); tekenBev(); }
 /* Gordijnen als vierkante tegel; tik opent de bediening in een pop-up */
 function gordijnTegelHtml(t){
   const L = dev(GK.links), R = dev(GK.rechts); if(!L && !R) return '';
@@ -2813,6 +2874,65 @@ function gordijnTegelHtml(t){
   return `<div class="card tile ${offline ? 'storing' : laag ? 'gp-laag' : ''}" data-tegel="gordijnen" data-soort="gordijnen">
     <div class="t-top"><div class="ico">${ic(t.icoon)}</div><div class="pwr">${ic('rechts')}</div></div>
     <div><div class="t-name">${esc(t.naam)}</div><div class="t-state">${esc(staat)}</div></div></div>`;
+}
+/* ═════════ BEVEILIGING ═════════ */
+const BV = CONFIG.beveiliging;
+let bvOpen = false, bvVraag = null, bvVraagT = null, bvBezig = null;
+function bevStand(){
+  const h = dev(BV.heimdall), e = dev(BV.eufy);
+  const open = BV.contacten.map(([id, naam, icoon]) => ({ id, naam, icoon, d:dev(id) })).filter(x => x.d);
+  const water = BV.water.map(([id, naam]) => ({ id, naam, d:dev(id) })).filter(x => x.d);
+  return { h, e, modus:cap(h,'homealarm_state'), alarm:cap(h,'alarm_heimdall') === true || cap(e,'alarm_generic') === true,
+    contacten:open, open:open.filter(x => cap(x.d,'alarm_contact') === true),
+    water, nat:water.filter(x => cap(x.d,'alarm_water') === true) };
+}
+function bevTegelHtml(t){
+  if(!dev(BV.heimdall) && !BV.contacten.some(([id]) => dev(id))) return '';
+  const S = bevStand(), st = BV.standen.find(x => x.id === S.modus);
+  const modus = st ? `alarm ${st.label.toLowerCase()}` : 'alarm ?';
+  let kl = 'bv-ok', staat = `Alles dicht · ${modus}`;
+  if(S.alarm){ kl = 'bv-alarm'; staat = 'ALARM!'; }
+  else if(S.nat.length){ kl = 'bv-alarm'; staat = 'Water bij ' + S.nat[0].naam.replace(/^Watersensor\s*/i, ''); }
+  else if(S.open.length){ kl = 'bv-let'; staat = `${S.open.length === 1 ? S.open[0].naam + ' open' : S.open.length + ' open'} · ${modus}`; }
+  return `<div class="card tile ${kl}" data-tegel="beveiliging" data-soort="beveiliging">
+    <div class="t-top"><div class="ico">${ic(S.alarm || S.nat.length ? 'schild' : S.open.length ? 'schild' : 'schildOk')}</div><div class="pwr">${ic('rechts')}</div></div>
+    <div><div class="t-name">${esc(t.naam)}</div><div class="t-state">${esc(staat)}</div></div></div>`;
+}
+function openBev(){ bvOpen = true; bvVraag = null; $('bevPaneel').classList.add('on'); tekenBev(); }
+function sluitBev(){ bvOpen = false; bvVraag = null; $('bevPaneel').classList.remove('on'); }
+function tekenBev(){
+  if(!bvOpen) return;
+  const S = bevStand(), st = BV.standen.find(x => x.id === S.modus);
+  const eufy = { home:'Thuis', away:'Afwezig', disarmed:'Uitgeschakeld', off:'Uit', custom_1:'Custom 1', custom_2:'Custom 2', custom_3:'Custom 3', schedule:'Schema', geo:'Geo' }[cap(S.e,'CMD_SET_ARMING')] || '–';
+  $('bvSub').textContent = `${S.open.length ? S.open.length + ' open' : 'Alles dicht'} · alarm ${st ? st.label.toLowerCase() : '?'} · Eufy ${eufy.toLowerCase()}`;
+  const rij = (x, isWater) => {
+    const d = x.d, weg = d.available === false, bat = cap(d,'measure_battery');
+    const v = isWater ? cap(d,'alarm_water') : cap(d,'alarm_contact');
+    const tekst = weg ? 'Geen verbinding' : v == null ? 'Onbekend' : isWater ? (v ? 'Water!' : 'Droog') : (v ? 'Open' : 'Dicht');
+    const kl = weg ? 'weg' : v == null ? '' : isWater ? (v ? 'rood' : 'dicht') : (v ? 'open' : 'dicht');
+    const zone = ZONES?.[d.zone]?.name || '';
+    return `<div class="bv-rij ${kl}"><div class="ico">${ic(isWater ? 'druppel' : x.icoon || 'door')}</div>
+      <div><b>${esc(x.naam)}</b><small>${esc([zone, typeof bat === 'number' && bat < 25 ? `batterij ${bat}%` : ''].filter(Boolean).join(' · '))}</small></div><span class="st">${tekst}</span></div>`;
+  };
+  const knoppen = BV.standen.map(x => {
+    const vraag = bvVraag === x.id;
+    return `<button class="${S.modus === x.id ? 'on' : ''} ${vraag ? 'vraag' : ''}" data-bv="${x.id}" ${bvBezig ? 'disabled' : ''}>${ic(x.icoon)}${esc(x.label)}<small>${vraag ? `${S.open.length} open – tik nogmaals` : esc(x.uitleg)}</small>${vraag ? '<div class="nul-balk"><i></i></div>' : ''}</button>`; }).join('');
+  const sorteer = [...S.contacten].sort((a, b) => (cap(b.d,'alarm_contact') === true) - (cap(a.d,'alarm_contact') === true));
+  $('bvInhoud').innerHTML = (S.alarm ? `<div class="bv-alarmbalk">${ic('schild')}<span>Het alarm gaat af!</span><button class="btn" data-bv="stop">Alarm uitzetten</button></div>` : '')
+    + `<div class="bv-sec" style="margin-top:0">Alarm (Heimdall)</div><div class="bv-seg" role="radiogroup" aria-label="Alarmstand">${knoppen}</div>
+    <div class="bv-noot">De Eufy-camera's volgen via de flow "*Alarm Heimdal" (nu: ${esc(eufy)}).</div>
+    <div class="bv-sec">Deuren en ramen</div>${sorteer.map(x => rij(x, false)).join('')}
+    ${S.water.length ? `<div class="bv-sec">Water</div>${S.water.map(x => rij(x, true)).join('')}` : ''}`;
+}
+async function bevZet(id){
+  const S = bevStand();
+  if(id === 'stop'){ await opdracht(() => zetCap(BV.heimdall, 'button', true), () => { const h = DEVS[BV.heimdall]; if(h) h.capabilitiesObj.alarm_heimdall.value = false; }); return tekenBev(); }
+  if(id === S.modus) return;
+  if(id !== 'disarmed' && S.open.length && bvVraag !== id){          // iets open: eerst bevestigen
+    bvVraag = id; clearTimeout(bvVraagT); bvVraagT = setTimeout(() => { bvVraag = null; tekenBev(); }, 4000); return tekenBev(); }
+  bvVraag = null; clearTimeout(bvVraagT); bvBezig = id; tekenBev();
+  await opdracht(() => zetCap(BV.heimdall, 'homealarm_state', id), () => { const h = DEVS[BV.heimdall]; if(h) h.capabilitiesObj.homealarm_state.value = id; });
+  bvBezig = null; tekenBev(); tekenTegels();
 }
 function openGordijnen(){ $('gordijnPaneel').classList.add('on'); tekenGordijnen(); }
 function sluitGordijnen(){ $('gordijnPaneel').classList.remove('on'); }
@@ -5509,6 +5629,7 @@ async function klikTegel(el){
   if(el.dataset.soort === 'radio') return openRadio();
   if(el.dataset.soort === 'stofzuiger') return openStof();
   if(el.dataset.soort === 'gordijnen') return openGordijnen();
+  if(el.dataset.soort === 'beveiliging') return openBev();
   const id = el.dataset.tegel, soort = el.dataset.soort, d = dev(id);
   if(!d || d.available === false || soort === 'gordijn' || soort === 'status') return;
   el.classList.add('busy');
@@ -6914,6 +7035,9 @@ document.addEventListener('click', e => {
   const bwa = e.target.closest('[data-bwactie]'); if(bwa) return bewonerActie(bwa.dataset.bwactie);
   const bw = e.target.closest('#bewoners [data-bewoner]'); if(bw) return openBewoner(bw.dataset.bewoner);
   if(e.target === $('gordijnPaneel') || e.target.closest('[data-gp-sluit]')) return sluitGordijnen();
+  const bvk = e.target.closest('[data-bv]');
+  if(e.target === $('bevPaneel') || bvk?.dataset.bv === 'sluit') return sluitBev();
+  if(bvk) return bevZet(bvk.dataset.bv);
   if(stOpen && (e.target === $('stofPaneel') || e.target.closest('[data-st-sluit]'))) return sluitStof();
   const stk = e.target.closest('[data-stkies]'); if(stk) return kiesStof(stk.dataset.stkies, stk.dataset.stwaarde);
   const sta = e.target.closest('[data-stactie]'); if(sta) return stofActie(sta.dataset.stactie);
@@ -6971,6 +7095,7 @@ document.addEventListener('keydown', e => {
   if(e.key === 'Escape' && bwgOpen) return sluitBeweging();
   if(e.key === 'Escape' && bwOpen) return sluitBewoner();
   if(e.key === 'Escape' && $('gordijnPaneel')?.classList.contains('on')) return sluitGordijnen();
+  if(e.key === 'Escape' && bvOpen) return sluitBev();
   if(e.key === 'Escape' && stOpen) return sluitStof();
   if(e.key === 'Escape' && klOpen) return sluitKlimaat();
   if(e.key === 'Escape' && mdOpen) return sluitMedia();
