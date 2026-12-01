@@ -1195,6 +1195,8 @@ button.afval-chip { cursor:pointer; font-family:inherit; }
 .pakje-chip { display:inline-flex; align-items:center; gap:7px; padding:6px 12px 6px 9px; border-radius:999px; border:1px solid var(--border2);
   background:var(--bg-inset); color:var(--text-secondary); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
 .pakje-chip svg { width:15px; height:15px; color:var(--amber); flex-shrink:0; }
+.md-sinds { color:var(--text-muted); font-weight:500; }
+.mt-bron.md { background:var(--blue-dim); color:var(--blue); }
 .pk-chip-tekst { display:flex; flex-direction:column; align-items:flex-start; line-height:1.15; text-align:left; }
 .pk-chip-tekst small { font-size:10.5px; font-weight:600; opacity:.8; }
 .pakje-chip:has(small) { padding-top:4px; padding-bottom:4px; }
@@ -2294,9 +2296,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '154';
+const DASHBOARD_VERSIE = '155';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'155', datum:'01-12-2026', punten:[ 'Muziek: blijft niet meer onterecht "speelt" aangeven. Een Spotify-speaker die al meer dan 20 minuten op hetzelfde nummer staat zonder dat Homey iets bijwerkt, of een ander apparaat dat al 4 uur niets meldt, telt niet meer als spelend. In het mediaoverzicht staat zo\u2019n apparaat als "Waarschijnlijk gestopt".', 'Muziek die je kort na het stoppen via het dashboard opnieuw start, wordt meteen weer getoond (voorheen soms pas na 10 minuten).', 'De muziekkaart toont nu ook wat er speelt op andere apparaten (bijv. tv of KPN-box) als er geen radio of Spotify speelt. In het mediaoverzicht staat bij wat speelt sinds wanneer Homey het voor het laatst heeft bijgewerkt.' ] },
   { v:'154', datum:'01-12-2026', punten:[ 'Nieuwe pagina Ruimtes (menu links, onder Tuin): kies een ruimte met de naam zoals die in Homey staat, gegroepeerd per verdieping. De laatst gekozen ruimte wordt onthouden.', 'Per ruimte: temperatuur, luchtvochtigheid, hoeveel lampen aan, beweging, open deuren/ramen, onbereikbare apparaten en lege batterijen; daaronder de lampen (tik = aan/uit), klimaat, media (afspelen/pauzeren), gordijnen, schakelaars en sensoren. Met Alle lampen uit/aan bedien je de hele ruimte.', 'Kies je een verdieping, dan zie je de kamers als kaarten en gaat Alle lampen uit over de hele verdieping.' ] },
   { v:'153', datum:'01-12-2026', punten:[ 'Nieuw blok "Nu belangrijk" onder de huisfoto: afval, pakjes, APK, taken, banden, planten en rookmelders staan hier bij elkaar (in plaats van in de rij boven de foto). Wat aandacht vraagt staat groot en gekleurd bovenaan, de rest als klein blokje eronder.', 'Bij planten (na 14 dagen) en rookmelders (na 31 dagen) staat een knop Gedaan: twee keer tikken zet de teller op 0. Tik op het blokje zelf om het getal te zien of aan te passen.', 'Pakje toevoegen kan met de knop + Pakje rechtsboven het blok.', 'De muziekkaart staat nu bovenaan in het midden, boven Welterusten en de andere scènes.' ] },
   { v:'152', datum:'01-12-2026', punten:[ 'Nieuwe tegel Beveiliging (naast de gordijnen): groen als alles dicht is, oranje als er een deur of raam open staat, rood bij alarm of water bij de cv-ketel.', 'Tik erop om het alarm (Heimdall) op Thuis, Weg of Uit te zetten. Staat er iets open, dan vraagt het dashboard eerst om nog een keer te tikken. De Eufy-camera\u2019s volgen via de bestaande flow.', 'In de pop-up zie je ook alle deur- en raamsensoren en de watersensor, en een knop om een afgaand alarm uit te zetten.' ] },
@@ -3620,7 +3623,10 @@ function mediaRij(d){
   const offline = d.available === false, speelt = mediaSpeelt(d), aan = mediaAan(d);
   const nu = (rdGestart[d.id] != null && CONFIG.radio.zenders[rdGestart[d.id]]?.naam)
     || [cap(d,'speaker_artist'), cap(d,'speaker_track')].filter(v => v && !/^(idle|homey)$/i.test(v)).join(' – ');
-  const status = offline && isSpotifyDev(d) ? 'Niet actief in Spotify' : offline ? '<span class="warn">Onbereikbaar</span>' : speelt ? `<span class="md-speelt">▶ ${esc(nu || 'Speelt af')}</span>`
+  const gw = mediaGewijzigd(d), sinds = gw ? ' · ' + new Date(gw).toLocaleString('nl-NL', Date.now() - gw > 864e5 ? { day:'numeric', month:'short' } : { hour:'2-digit', minute:'2-digit' }) : '';
+  const hangt = !offline && cap(d,'speaker_playing') === true && !speelt && !isLeeg(d);
+  const status = offline && isSpotifyDev(d) ? 'Niet actief in Spotify' : offline ? '<span class="warn">Onbereikbaar</span>' : speelt ? `<span class="md-speelt">▶ ${esc(nu || 'Speelt af')}</span><span class="md-sinds">${sinds}</span>`
+    : hangt ? `Waarschijnlijk gestopt · Homey meldt nog "speelt"${sinds ? ' sinds' + sinds.slice(2) : ''}`
     : heeft(d,'speaker_playing') ? (nu ? `Gepauzeerd · ${esc(nu)}` : 'Stil') : typeof cap(d,'onoff') === 'boolean' ? (aan ? 'Staat aan' : 'Staat uit') : '–';
   const vol = cap(d,'volume_set');
   const icoon = d.class === 'tv' ? 'laptop' : d.class === 'amplifier' || /radio/i.test(d.name) ? 'radio' : 'music';
@@ -3884,12 +3890,21 @@ const watSpeelt = d => zenderVan(d)?.naam || cap(d,'speaker_track') || cap(d,'sp
 let rdGestopt = {};                                        // speaker-id → { t, titel }
 const titelVan = d => [cap(d,'speaker_artist'), cap(d,'speaker_track')].filter(Boolean).join(' – ');
 const isLeeg = d => { const t = titelVan(d).trim().toLowerCase(); return !t || /^(homey|idle|homey – homey|tv – tv|tv)$/.test(t); };
+/* Wanneer heeft Homey een waarde voor het laatst gewijzigd (lastUpdated uit de Web API; 0 = onbekend) */
+const capT = (d, k) => Date.parse(d?.capabilitiesObj?.[k]?.lastUpdated || '') || 0;
+const MEDIA_CAPS = ['speaker_playing','speaker_track','speaker_artist','speaker_album','speaker_position'];
+const mediaGewijzigd = d => Math.max(0, ...MEDIA_CAPS.map(k => capT(d, k)));
+const SPOTIFY_OUD_MS = 20 * 60000;                       // Spotify: zelfde nummer > 20 min zonder wijziging = blijven hangen
+const MEDIA_OUD_MS = 4 * 3600e3;                         // overig: 4 uur geen enkele wijziging = blijven hangen
 function speeltEcht(d){
   if(!d || d.available === false || cap(d,'speaker_playing') !== true) return false;
-  if(rdGestart[d.id] != null) return true;                 // net door ons gestart
+  const gewijzigd = mediaGewijzigd(d), stil = gewijzigd ? Date.now() - gewijzigd : 0;
+  if(rdGestart[d.id] != null) return !(stil > MEDIA_OUD_MS);           // door het dashboard gestart (titel is dan vaak "Homey")
   if(isLeeg(d)) return false;
-  const st = rdGestopt[d.id];
-  if(st && Date.now() - st.t < 10 * 60000 && st.titel === titelVan(d)) return false;
+  if(isSpotifyDev(d) && stil > SPOTIFY_OUD_MS && cap(d,'speaker_repeat') !== 'track') return false;
+  if(stil > MEDIA_OUD_MS) return false;
+  const st = rdGestopt[d.id];                              // net gestopt via het dashboard: Homey loopt soms even achter,
+  if(st && Date.now() - st.t < 10 * 60000 && st.titel === titelVan(d) && capT(d,'speaker_playing') <= st.t) return false;   // maar een nieuwe start na het stoppen telt meteen
   return true;
 }
 /* Alles wat nu speelt op de radio-speakers (ook als het niet via het dashboard is gestart) */
@@ -3914,11 +3929,13 @@ function radioTegelHtml(t){
     titel = z?.naam || watSpeelt(nu[0].d); sub = nu.map(x => x.sp.naam).join(', '); }
   else if(sp){ bron = 'Spotify'; hoes = spLaatsteLijst?.image || '';
     titel = cap(sp.d,'speaker_track') || 'Spotify'; sub = [cap(sp.d,'speaker_artist'), sp.a.naam].filter(Boolean).join(' · '); }
+  else { const ander = mediaLijst().find(d => !CONFIG.radio.speakers.some(x => x.id === d.id) && !isSpotifyDev(d) && mediaSpeelt(d));
+    if(ander){ bron = 'Media'; titel = cap(ander,'speaker_track') || titelVan(ander) || 'Speelt af'; sub = [cap(ander,'speaker_artist'), ander.name.trim()].filter(Boolean).join(' · '); } }
   const aan = !!bron;
   return `<div class="card tile tile-radio tile-muziek ${aan ? 'on' : ''} ${bezig ? 'start' : ''}" data-tegel="radio" data-soort="radio">
     <div class="mt-hoes ${bron === 'Spotify' ? 'sp' : ''}" style="${kleur ? '--z:' + kleur : ''}">${hoes ? `<img src="${esc(hoes)}" alt="" onerror="this.remove()">` : ''}${ic(bron === 'Radio' ? 'radio' : 'music')}</div>
     <div class="mt-tekst">
-      <div class="mt-kop"><span class="t-name">${esc(t.naam)}</span>${bron ? `<span class="mt-bron ${bron === 'Spotify' ? 'sp' : 'rd'}">${bron}</span>` : ''}</div>
+      <div class="mt-kop"><span class="t-name">${esc(t.naam)}</span>${bron ? `<span class="mt-bron ${bron === 'Spotify' ? 'sp' : bron === 'Media' ? 'md' : 'rd'}">${bron}</span>` : ''}</div>
       <div class="mt-titel">${esc(titel)}</div>
       <div class="t-state">${esc(sub)}</div>
     </div>
