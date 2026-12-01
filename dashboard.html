@@ -1605,7 +1605,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
       <div class="kop-links"><h1 class="met-icoon"><span class="logo-sneeuw" id="logoSneeuw" hidden aria-hidden="true"><svg viewBox="4 15 56 37"><path d="M8.2 31.6 17.5 20.6 24.5 29.1 33 18.2 46 31.2 C40 30 36 27 33 23.8 C30 27 27.5 30 24.5 31 C22 29 20 27 17.5 25 C14 28 11 30.5 8.2 31.6Z" fill="#F8FAFC" opacity=".95"/></svg></span><img class="titel-icoon" id="titelIcoon" alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%224%2015%2056%2037%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23232B38%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23121821%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22z%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFC24D%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23F59E0B%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M37.2%2021.4%2046%2030.2%2048.8%2027.4%2040%2018.6Z%22%20fill%3D%22url%28%23z%29%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23EAF0F7%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M9%2050V30.5L17.5%2020%2024.5%2028.5%2033%2017.5%2057%2041.5%22/%3E%3Cpath%20d%3D%22M41%2025.5V50%22/%3E%3Cpath%20d%3D%22M52.5%2037V50%22/%3E%3Cpath%20d%3D%22M6%2050H58%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23F5A524%22%3E%3Crect%20x%3D%2214%22%20y%3D%2233%22%20width%3D%225%22%20height%3D%226%22%20rx%3D%221%22/%3E%3Crect%20x%3D%2228%22%20y%3D%2233%22%20width%3D%225%22%20height%3D%226%22%20rx%3D%221%22/%3E%3C/g%3E%3C/svg%3E">Hoofddashboard</h1><div class="bewoners" id="bewoners"></div></div>
       <div class="top-rechts"><div class="top-knoppen" id="huisKaarten"></div>
       <div class="top-eind"><span class="pill demo" id="status"><i></i><span id="statusTekst">Demo</span></span></div></div>
-      <div class="top-meldingen"><button class="bel-chip" id="belChip" data-slot="beleg" aria-label="Beleggingen"></button>
+      <div class="top-meldingen">
 </div>
     </div>
     <div class="board">
@@ -2296,9 +2296,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '155';
+const DASHBOARD_VERSIE = '156';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'156', datum:'01-12-2026', punten:[ 'Het bitcoinlabel bovenaan het hoofddashboard is weggehaald. De pagina Beleggingen zelf werkt zoals voorheen.' ] },
   { v:'155', datum:'01-12-2026', punten:[ 'Muziek: blijft niet meer onterecht "speelt" aangeven. Een Spotify-speaker die al meer dan 20 minuten op hetzelfde nummer staat zonder dat Homey iets bijwerkt, of een ander apparaat dat al 4 uur niets meldt, telt niet meer als spelend. Radio die je via het dashboard start, blijft gewoon zichtbaar zolang Homey hem als spelend meldt. In het mediaoverzicht staat zo\u2019n apparaat als "Waarschijnlijk gestopt".', 'Muziek die je kort na het stoppen via het dashboard opnieuw start, wordt meteen weer getoond (voorheen soms pas na 10 minuten).', 'De muziekkaart toont nu ook wat er speelt op andere apparaten (bijv. tv of KPN-box) als er geen radio of Spotify speelt. In het mediaoverzicht staat bij wat speelt sinds wanneer Homey het voor het laatst heeft bijgewerkt.' ] },
   { v:'154', datum:'01-12-2026', punten:[ 'Nieuwe pagina Ruimtes (menu links, onder Tuin): kies een ruimte met de naam zoals die in Homey staat, gegroepeerd per verdieping. De laatst gekozen ruimte wordt onthouden.', 'Per ruimte: temperatuur, luchtvochtigheid, hoeveel lampen aan, beweging, open deuren/ramen, onbereikbare apparaten en lege batterijen; daaronder de lampen (tik = aan/uit), klimaat, media (afspelen/pauzeren), gordijnen, schakelaars en sensoren. Met Alle lampen uit/aan bedien je de hele ruimte.', 'Kies je een verdieping, dan zie je de kamers als kaarten en gaat Alle lampen uit over de hele verdieping.' ] },
   { v:'153', datum:'01-12-2026', punten:[ 'Nieuw blok "Nu belangrijk" onder de huisfoto: afval, pakjes, APK, taken, banden, planten en rookmelders staan hier bij elkaar (in plaats van in de rij boven de foto). Wat aandacht vraagt staat groot en gekleurd bovenaan, de rest als klein blokje eronder.', 'Bij planten (na 14 dagen) en rookmelders (na 31 dagen) staat een knop Gedaan: twee keer tikken zet de teller op 0. Tik op het blokje zelf om het getal te zien of aan te passen.', 'Pakje toevoegen kan met de knop + Pakje rechtsboven het blok.', 'De muziekkaart staat nu bovenaan in het midden, boven Welterusten en de andere scènes.' ] },
@@ -6470,10 +6471,10 @@ function belTotalen(){
   return { d, btcW, cryptoW, hand, tot, inleg, rend: inleg ? (tot - inleg) / inleg * 100 : null };
 }
 function tekenBeleg(){
-  const el = $('belChip'); if(!el) return;
+  const el = $('belChip');                               // label staat sinds v156 niet meer op het hoofddashboard
   const T = belTotalen();
-  el.hidden = !BTC && !T.tot;
-  if(!el.hidden){
+  if(el) el.hidden = !BTC && !T.tot;
+  if(el && !el.hidden){
     const p = BTC?.pct, cl = typeof p === 'number' ? (p >= 0 ? 'op' : 'neer') : '';
     const oud = T.d.posten.some(belOud);
     el.innerHTML = `<span class="munt">₿</span>${belZicht() && T.tot ? `<span>${euroHeel(T.tot)}</span>` : BTC ? `<span>${euroHeel(BTC.koers)}</span>` : ''}<span class="${cl}">${pctTekst(p)}</span>${oud ? '<i class="bel-oud-stip" title="Beleggingen nog niet bijgewerkt sinds zondag"></i>' : ''}`;
