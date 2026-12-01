@@ -780,6 +780,47 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .gv-bar { height:5px; border-radius:100px; background:rgba(128,128,128,.2); margin-top:5px; overflow:hidden; }
 .gv-bar i { display:block; height:100%; background:var(--amber); border-radius:100px; }
 .var-keuze { grid-column:1 / -1; }
+.rm-wrap { display:grid; grid-template-columns:250px 1fr; gap:16px; align-items:start; }
+@media (max-width:900px){ .rm-wrap { grid-template-columns:1fr; } }
+.rm-kies { display:flex; flex-direction:column; gap:4px; position:sticky; top:0; }
+.rm-verd { display:flex; align-items:center; gap:8px; padding:10px 10px 4px; font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); background:none; border:0; font-family:inherit; cursor:pointer; text-align:left; border-radius:10px; }
+.rm-verd.on { color:var(--amber); }
+.rm-item { display:flex; align-items:center; gap:10px; min-height:46px; padding:6px 10px; border-radius:12px; border:1px solid transparent; background:none; color:var(--text-primary); font:inherit; font-size:14px; font-weight:600; cursor:pointer; text-align:left; }
+.rm-item:hover { background:var(--bg-inset); } .rm-item.on { background:var(--amber-dim); border-color:rgba(245,165,36,.55); color:var(--amber); }
+.rm-item .rm-n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rm-item small { font-size:11.5px; color:var(--text-muted); font-weight:600; white-space:nowrap; }
+.rm-item .rm-dot { width:8px; height:8px; border-radius:50%; background:transparent; flex-shrink:0; } .rm-item .rm-dot.aan { background:var(--amber); } .rm-item .rm-dot.let { background:var(--red); }
+.rm-inhoud { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.rm-kop { display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; }
+.rm-kop h2 { font-size:26px; font-weight:800; letter-spacing:-.02em; margin:0; } .rm-kop .rm-pad { font-size:12.5px; color:var(--text-muted); }
+.rm-kop .rm-acties { margin-left:auto; display:flex; gap:8px; }
+.rm-feiten { display:flex; gap:8px; flex-wrap:wrap; }
+.rm-feit { display:inline-flex; align-items:center; gap:8px; padding:8px 14px 8px 8px; border-radius:14px; background:var(--bg-card); border:1px solid var(--border); font-size:13px; font-weight:700; }
+.rm-feit svg { width:16px; height:16px; padding:6px; box-sizing:content-box; border-radius:9px; background:var(--bg-inset); color:var(--text-muted); }
+.rm-feit b { font-size:17px; } .rm-feit small { display:block; font-size:11px; color:var(--text-muted); font-weight:600; }
+.rm-feit.aan svg { color:var(--amber); background:var(--amber-dim); } .rm-feit.let { border-color:rgba(239,68,68,.5); } .rm-feit.let svg { color:var(--red); background:var(--red-dim); }
+.rm-feit.blauw svg { color:var(--blue); background:var(--blue-dim); }
+.rm-sec { font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin:4px 2px -6px; }
+.rm-lampen { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+.rm-lamp { display:flex; align-items:center; gap:10px; min-height:58px; padding:8px 10px; border-radius:14px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; min-width:0; }
+.rm-lamp svg { width:18px; height:18px; padding:7px; box-sizing:content-box; border-radius:10px; background:var(--bg-inset); color:var(--text-muted); flex-shrink:0; }
+.rm-lamp b { display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rm-lamp small { font-size:11.5px; color:var(--text-muted); font-weight:600; }
+.rm-lamp .t { min-width:0; } .rm-lamp.aan { border-color:rgba(245,165,36,.55); background:linear-gradient(135deg, var(--amber-dim), var(--bg-card)); }
+.rm-lamp.aan svg { color:#1a1205; background:var(--amber); } .rm-lamp.weg { opacity:.45; }
+.rm-rijen { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:8px; }
+.rm-rij { display:flex; align-items:center; gap:12px; min-height:58px; padding:8px 12px; border-radius:14px; border:1px solid var(--border); background:var(--bg-card); min-width:0; }
+.rm-rij > svg { width:18px; height:18px; padding:8px; box-sizing:content-box; border-radius:11px; background:var(--bg-inset); color:var(--text-muted); flex-shrink:0; }
+.rm-rij .t { flex:1; min-width:0; } .rm-rij b { display:block; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rm-rij small { display:block; font-size:12px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rm-rij .w { font-size:18px; font-weight:800; white-space:nowrap; } .rm-rij .w small { display:inline; font-size:12px; }
+.rm-rij.aan > svg { color:var(--amber); background:var(--amber-dim); } .rm-rij.let { border-color:rgba(239,68,68,.5); } .rm-rij.let > svg { color:var(--red); background:var(--red-dim); }
+.rm-rij.open { border-color:rgba(245,165,36,.55); } .rm-rij.open > svg { color:var(--amber); background:var(--amber-dim); } .rm-rij.weg { opacity:.5; }
+.rm-knop { flex-shrink:0; min-width:44px; height:38px; padding:0 12px; border-radius:10px; border:1px solid var(--border2); background:var(--bg-inset); color:var(--text-primary); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.rm-knop svg { width:16px; height:16px; } .rm-knop.aan { background:var(--amber); color:#1a1205; border-color:transparent; }
+.rm-kamers { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
+.rm-kamer { display:flex; flex-direction:column; gap:6px; padding:14px; border-radius:16px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; min-height:110px; }
+.rm-kamer b { font-size:16px; } .rm-kamer .rk-t { font-size:24px; font-weight:800; letter-spacing:-.02em; margin-top:auto; } .rm-kamer small { font-size:12px; color:var(--text-muted); font-weight:600; }
+.rm-kamer.aan { border-color:rgba(245,165,36,.45); }
+.rm-leeg { padding:30px; text-align:center; color:var(--text-muted); border:1px dashed var(--border2); border-radius:16px; }
 .nu-blok { display:flex; flex-direction:column; gap:8px; }
 .nb-kop { display:flex; align-items:center; justify-content:space-between; margin:2px 2px 0; }
 .nb-kop span { font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--text-muted); text-transform:uppercase; }
@@ -1539,6 +1580,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
   <div class="nav-item active" data-page="home"><span class="ic" data-icon="home"></span><span class="nav-label">Hoofddashboard</span></div>
   <div class="nav-item" data-page="energie"><span class="ic" data-icon="bolt"></span><span class="nav-label">Energie</span></div>
   <div class="nav-item" data-page="tuin"><span class="ic" data-icon="tree"></span><span class="nav-label">Tuin</span></div>
+  <div class="nav-item" data-page="ruimtes"><span class="ic" data-icon="kamer"></span><span class="nav-label">Ruimtes</span></div>
   <div class="nav-item" data-page="beleg" data-slot="beleg"><span class="ic" data-icon="grafiek"></span><span class="nav-label">Beleggingen</span></div>
   <div class="nav-item" data-page="auto"><span class="ic" data-icon="car"></span><span class="nav-label">Auto</span></div>
   <div class="nav-item" data-page="camera"><span class="ic" data-icon="camera"></span><span class="nav-label">Camera's</span></div>
@@ -1672,6 +1714,11 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
         <div class="g3" id="tuinTegels" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:8px"></div>
       </div>
     </div>
+  </section>
+
+  <section class="page" id="page-ruimtes">
+    <div class="statusbar"><h1>Ruimtes</h1><span class="pill" id="rmStand"><i></i><span>–</span></span></div>
+    <div class="rm-wrap"><nav class="rm-kies" id="rmKies" aria-label="Kies een ruimte"></nav><div class="rm-inhoud" id="rmInhoud"></div></div>
   </section>
 
   <section class="page" id="page-vijver">
@@ -2247,9 +2294,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '153';
+const DASHBOARD_VERSIE = '154';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'154', datum:'01-12-2026', punten:[ 'Nieuwe pagina Ruimtes (menu links, onder Tuin): kies een ruimte met de naam zoals die in Homey staat, gegroepeerd per verdieping. De laatst gekozen ruimte wordt onthouden.', 'Per ruimte: temperatuur, luchtvochtigheid, hoeveel lampen aan, beweging, open deuren/ramen, onbereikbare apparaten en lege batterijen; daaronder de lampen (tik = aan/uit), klimaat, media (afspelen/pauzeren), gordijnen, schakelaars en sensoren. Met Alle lampen uit/aan bedien je de hele ruimte.', 'Kies je een verdieping, dan zie je de kamers als kaarten en gaat Alle lampen uit over de hele verdieping.' ] },
   { v:'153', datum:'01-12-2026', punten:[ 'Nieuw blok "Nu belangrijk" onder de huisfoto: afval, pakjes, APK, taken, banden, planten en rookmelders staan hier bij elkaar (in plaats van in de rij boven de foto). Wat aandacht vraagt staat groot en gekleurd bovenaan, de rest als klein blokje eronder.', 'Bij planten (na 14 dagen) en rookmelders (na 31 dagen) staat een knop Gedaan: twee keer tikken zet de teller op 0. Tik op het blokje zelf om het getal te zien of aan te passen.', 'Pakje toevoegen kan met de knop + Pakje rechtsboven het blok.', 'De muziekkaart staat nu bovenaan in het midden, boven Welterusten en de andere scènes.' ] },
   { v:'152', datum:'01-12-2026', punten:[ 'Nieuwe tegel Beveiliging (naast de gordijnen): groen als alles dicht is, oranje als er een deur of raam open staat, rood bij alarm of water bij de cv-ketel.', 'Tik erop om het alarm (Heimdall) op Thuis, Weg of Uit te zetten. Staat er iets open, dan vraagt het dashboard eerst om nog een keer te tikken. De Eufy-camera\u2019s volgen via de bestaande flow.', 'In de pop-up zie je ook alle deur- en raamsensoren en de watersensor, en een knop om een afgaand alarm uit te zetten.' ] },
   { v:'151', datum:'01-12-2026', punten:[ 'Hoofddashboard: "Planten water" staat alleen nog als grote kaart als het langer dan 14 dagen geleden is, "Check rookmelders" als het langer dan 31 dagen is. Anders staan ze als klein labeltje met het aantal dagen; tik erop om het getal te zien of aan te passen.', '"Verlichting tuin aan" staat alleen nog op het hoofddashboard als die op Ja staat. De knop staat nu op de tuinpagina, onder de moods.', 'De gordijnen zijn een vierkante tegel geworden (onder Thuiswerken Roy). Tik erop voor de bediening in een pop-up, net als bij de stofzuiger.' ] },
@@ -2442,6 +2490,7 @@ const ICONS = {
   kast:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M10 12h.01M14 12h.01"/>',
   druppel:'<path d="M12 2.7S6 9 6 14a6 6 0 0 0 12 0c0-5-6-11.3-6-11.3z"/>',
   deurUit:'<path d="M16 17l5-5-5-5M21 12H9M13 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8"/>',
+  kamer:'<path d="M3 21h18"/><path d="M5 21V4a1 1 0 0 1 1-1h8v18"/><path d="M14 6h4a1 1 0 0 1 1 1v14"/><circle cx="11" cy="12" r=".9" fill="currentColor"/>',
   vis:'<path d="M3 12c3.2-4.6 9.6-5.6 14-2.4L21 7v10l-4-2.6C12.6 17.6 6.2 16.6 3 12z"/><circle cx="8" cy="11.2" r=".9" fill="currentColor"/>',
   tree:'<path d="M12 22v-6"/><path d="M12 2 5 12h4l-3 4h12l-3-4h4z"/>',
   moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
@@ -2547,6 +2596,12 @@ const zetMood = id => homey(`/api/manager/moods/mood/${id}/set`, { method:'POST'
 const Z = { woon:'9eb2975d-49ea-4033-8db0-105a3e982117', keuken:'2ab5a003-0120-4c01-80f2-a237dcf4ba14', gang:'478cfd92-6475-4214-80d9-27125e39863a',
   bg:'855113f1-f488-4223-b675-2f01270f573e', achter:'5204dc44-8e9c-49e7-aed8-9d5c93330126', voor:'9fc1dda8-dae7-4bde-a0e7-0506f85762f3', thuis:'9919ee1e-ffbc-480b-bc4b-77fb047e9e68' };
 const DEMO_RAW = {
+  'demo-wk1':['Bureaulamp','light','1815c884-af06-4d53-a2c1-6f4c77e9eb4e',{onoff:true,dim:.8}], 'demo-wk2':['Plafond werkkamer','light','1815c884-af06-4d53-a2c1-6f4c77e9eb4e',{onoff:false,dim:1}],
+  'demo-wk3':['Ledstrip kast','light','1815c884-af06-4d53-a2c1-6f4c77e9eb4e',{onoff:true,dim:.35}], 'demo-wk4':['Radio werkkamer','speaker','1815c884-af06-4d53-a2c1-6f4c77e9eb4e',{speaker_playing:true,speaker_track:'Close To You',speaker_artist:'Maxi Priest',volume_set:.3}],
+  'demo-wk5':['Temperatuur werkkamer','sensor','1815c884-af06-4d53-a2c1-6f4c77e9eb4e',{measure_temperature:20.4,measure_humidity:48,measure_battery:76}],
+  'demo-wk6':['Monitor stopcontact','socket','1815c884-af06-4d53-a2c1-6f4c77e9eb4e',{onoff:true,measure_power:38}],
+  'demo-sk1':['Nachtlamp','light','ddc3cdaa-8172-4c4a-97c9-22d8ec462972',{onoff:false,dim:.4}], 'demo-sk2':['Thermostaat slaapkamer','thermostat','ddc3cdaa-8172-4c4a-97c9-22d8ec462972',{measure_temperature:18.2,target_temperature:19,measure_humidity:55}],
+  'demo-zo1':['Bewegingssensor zolder','sensor','6a48add5-7349-4ff3-84b9-812e2d706e50',{alarm_motion:false,measure_battery:24}], 'demo-zo2':['Lamp zolder','light','6a48add5-7349-4ff3-84b9-812e2d706e50',{onoff:false,dim:1}],
   '35526868-ac1d-4697-826a-965d616bd07b':['Surveillance','sensor',Z.thuis,{homealarm_state:'disarmed',alarm_heimdall:false}],
   'b55b76f7-b0c6-48ae-ae25-15c0ca2d3296':['Homebase 3','homealarm',Z.gang,{CMD_SET_ARMING:'home',alarm_generic:false}],
   'e00ca790-f895-4f5d-b9ee-2cfcb8456852':['Dakraam sensor','sensor',Z.thuis,{alarm_contact:true,measure_battery:100}],
@@ -5326,6 +5381,11 @@ const DEMO_ZONES = {
   '9eb2975d-49ea-4033-8db0-105a3e982117':['0.1 Woonkamer','855113f1-f488-4223-b675-2f01270f573e'], '2ab5a003-0120-4c01-80f2-a237dcf4ba14':['0.2 Keuken','855113f1-f488-4223-b675-2f01270f573e'],
   '478cfd92-6475-4214-80d9-27125e39863a':['0.3 Gang','855113f1-f488-4223-b675-2f01270f573e'], '5204dc44-8e9c-49e7-aed8-9d5c93330126':['Achtertuin','9919ee1e-ffbc-480b-bc4b-77fb047e9e68'],
   '9fc1dda8-dae7-4bde-a0e7-0506f85762f3':['Voortuin','9919ee1e-ffbc-480b-bc4b-77fb047e9e68'],
+  'b840a982-a3a7-4513-9d96-902d81128f5c':['1. Eerste verdieping','9919ee1e-ffbc-480b-bc4b-77fb047e9e68'],
+  'ddc3cdaa-8172-4c4a-97c9-22d8ec462972':['1.1 Slaapkamer','b840a982-a3a7-4513-9d96-902d81128f5c'], '1815c884-af06-4d53-a2c1-6f4c77e9eb4e':['1.2 Werkkamer','b840a982-a3a7-4513-9d96-902d81128f5c'],
+  '8a6928ea-26b2-4922-9ead-d20ee6695dd3':['1.3 Badkamer','b840a982-a3a7-4513-9d96-902d81128f5c'], '2dbb556b-cd39-4835-9cb4-938624c3a483':['1.4 Kledingkamer','b840a982-a3a7-4513-9d96-902d81128f5c'],
+  '3265d4b0-c5fd-4a1e-bff8-898a0c4f8140':['1.5 Hal','b840a982-a3a7-4513-9d96-902d81128f5c'], '6a48add5-7349-4ff3-84b9-812e2d706e50':['2. Zolder','9919ee1e-ffbc-480b-bc4b-77fb047e9e68'],
+  'c7bf9e39-17fb-4a57-8b9d-1e48c0c50481':['Z. Home Assistant','9919ee1e-ffbc-480b-bc4b-77fb047e9e68'],
 };
 let MOODS = {};                                  // id → { name, zone }
 const DEMO_MOODS = {
@@ -5665,7 +5725,7 @@ function demoSysteem(){
            geheugen:{ total:4e9, free:1.45e9 }, opslag:{ total:32e9, free:21.6e9 }, flows:fl, aflows:af, apps, update:null };
 }
 
-function tekenAlles(){ tekenBandChip(); tekenAfvalChip(); tekenNotion(); tekenKerst(); tekenPakjes(); rdwOpruimen(); tekenRdw(); tekenAuto(); tekenCameras(); tekenRadioPaneel(); tekenBewegingPaneel(); tekenStofPaneel(); if(mdOpen) tekenMediaPaneel(); tekenMuziek(); if($('page-systeem')?.classList.contains('on')) tekenSysteem(); tekenLampPaneel(); tekenLinks(); tekenTegels(); tekenZoneGroep(); tekenKlimaat(); tekenTuin(); if($('page-vijver')?.classList.contains('on')) tekenVijver(); tekenEnergieLive(); }
+function tekenAlles(){ tekenBandChip(); tekenAfvalChip(); tekenNotion(); tekenKerst(); tekenPakjes(); rdwOpruimen(); tekenRdw(); tekenAuto(); tekenCameras(); tekenRadioPaneel(); tekenBewegingPaneel(); tekenStofPaneel(); if(mdOpen) tekenMediaPaneel(); tekenMuziek(); if($('page-systeem')?.classList.contains('on')) tekenSysteem(); tekenLampPaneel(); tekenLinks(); tekenTegels(); tekenZoneGroep(); tekenKlimaat(); tekenTuin(); if($('page-vijver')?.classList.contains('on')) tekenVijver(); tekenRuimtes(); tekenEnergieLive(); }
 
 /* ═════════════════════════════════════════════
    BEDIENEN
@@ -7047,6 +7107,8 @@ document.addEventListener('click', e => {
   if(e.target.closest('[data-rdw-ok]')) return rdwAfvinken(e.target.closest('[data-rdw-ok]').dataset.rdwOk);
   if(e.target.closest('[data-rdw-terug]')) return rdwTerug();
   if(e.target.closest('[data-rdw]')) return openRdw();
+  const rmk = e.target.closest('[data-rm-zone],[data-rm-lamp],[data-rm-aan],[data-rm-media],[data-rm-alle],[data-gp-open]');
+  if(rmk) return rmKlik(rmk);
   const vyk = e.target.closest('[data-vy]');
   if(vyk || e.target === $('vijverPaneel')) return vijverKlik(vyk ? vyk.dataset.vy : 'sluit', vyk);
   if(akOpen && (e.target === $('afvalPaneel') || e.target.closest('[data-ak-sluit]'))) return sluitAfvalPaneel();
@@ -7597,6 +7659,7 @@ function goPage(id, el){
   if(id === 'energie'){ if(!eVandaag()){ ePer = { soort:'dag', off:0 }; REEKS = { p1:[], zon:[], gas:[], imp:[], exp:[] }; energieGeladen = 0; } tekenEPer(); laadEnergie(); }
   if(id === 'systeem'){ laadSysteem(); testLocatie(); }
   if(id === 'auto') tekenAuto();
+  if(id === 'ruimtes') tekenRuimtes();
   if(id === 'vijver'){ tekenVijver(); vyLaadSensorHist(); document.querySelector('main')?.scrollTo?.(0, 0); }
   if(id === 'beleg' && !belZicht()) return goPage('home', document.querySelector('.nav-item[data-page="home"]'));
   if(id === 'beleg'){ tekenBelPagina(); if(!BTC || Date.now() - BTC.t > 60000) laadBtc(); }
@@ -8468,6 +8531,109 @@ function vijverKlik(a, el){
     vyWeg = null; const D = JSON.parse(JSON.stringify(vyData())); D.log = D.log.filter(e => e.id !== id); return vyBewaar(D); }
 }
 
+/* ═════════ RUIMTES (zones uit Homey, met hun Homey-namen) ═════════ */
+const RM_KEY = 'dashboard_ruimte';
+let rmZone = (() => { try { return localStorage.getItem(RM_KEY); } catch(e){ return null; } })();
+const rmSort = (a, b) => a.name.localeCompare(b.name, 'nl', { numeric:true });
+const rmVerborgen = z => !z.parent || /^z\./i.test(z.name);            // "Thuis" (hoofdzone) en "Z. …" niet tonen
+function rmKinderen(id){ return Object.values(ZONES).filter(z => z.parent === id && !rmVerborgen(z)).sort(rmSort); }
+function rmBoom(){ const root = Object.values(ZONES).find(z => !z.parent); return root ? rmKinderen(root.id) : []; }
+function rmAlleIds(id){ const uit = [id]; for(const k of rmKinderen(id)) uit.push(...rmAlleIds(k.id)); return uit; }
+const rmDevsIn = ids => Object.values(DEVS).filter(d => ids.includes(d.zone)).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nl', { numeric:true }));
+const rmSoort = d => {
+  const c = d.class || d.virtualClass || '';
+  if(['button','remote','camera','doorbell','homealarm','car','solarpanel','vacuumcleaner'].includes(c)) return null;
+  if(c === 'light' || (heeft(d,'dim') && heeft(d,'onoff') && c !== 'socket')) return 'lamp';
+  if(['thermostat','airconditioning','heater'].includes(c) || heeft(d,'target_temperature')) return 'klimaat';
+  if(['speaker','tv','amplifier'].includes(c) || heeft(d,'speaker_playing')) return 'media';
+  if(heeft(d,'windowcoverings_set') || ['curtain','blinds','windowcoverings'].includes(c)) return 'gordijn';
+  if(['sensor'].includes(c) || ['measure_temperature','measure_humidity','alarm_contact','alarm_motion','alarm_water'].some(k => heeft(d,k))) return 'sensor';
+  if(heeft(d,'onoff')) return 'schakelaar';
+  return null;
+};
+function rmSamenvatting(ids){
+  const ds = rmDevsIn(ids), lampen = ds.filter(d => rmSoort(d) === 'lamp');
+  const temps = ds.filter(d => ['sensor','thermostat','airconditioning'].includes(rmSoort(d) === 'sensor' ? 'sensor' : d.class) && typeof cap(d,'measure_temperature') === 'number' && d.available !== false);
+  const hum = ds.filter(d => typeof cap(d,'measure_humidity') === 'number' && d.available !== false);
+  return { ds, lampen, aan:lampen.filter(d => cap(d,'onoff') === true),
+    temp:temps.length ? temps.reduce((s, d) => s + cap(d,'measure_temperature'), 0) / temps.length : null,
+    hum:hum.length ? Math.round(hum.reduce((s, d) => s + cap(d,'measure_humidity'), 0) / hum.length) : null,
+    beweging:ds.some(d => cap(d,'alarm_motion') === true), open:ds.filter(d => cap(d,'alarm_contact') === true),
+    water:ds.some(d => cap(d,'alarm_water') === true), weg:ds.filter(d => d.available === false && rmSoort(d)),
+    laag:ds.filter(d => typeof cap(d,'measure_battery') === 'number' && cap(d,'measure_battery') < 25) };
+}
+function tekenRuimtes(){
+  if(!$('page-ruimtes')?.classList.contains('on')) return;
+  const boom = rmBoom();
+  if(!boom.length){ $('rmKies').innerHTML = ''; $('rmInhoud').innerHTML = '<div class="rm-leeg">Nog geen ruimtes geladen.</div>'; return; }
+  if(!rmZone || !ZONES[rmZone] || rmVerborgen(ZONES[rmZone])) rmZone = (boom[0] && rmKinderen(boom[0].id)[0]?.id) || boom[0]?.id;
+  // keuzelijst
+  const item = z => { const S = rmSamenvatting(rmAlleIds(z.id));
+    return `<button class="rm-item ${rmZone === z.id ? 'on' : ''}" data-rm-zone="${esc(z.id)}"><span class="rm-dot ${S.water || S.open.length ? 'let' : S.aan.length ? 'aan' : ''}"></span><span class="rm-n">${esc(z.name)}</span><small>${S.temp != null ? nl(S.temp) + '°' : ''}</small></button>`; };
+  $('rmKies').innerHTML = boom.map(z => { const k = rmKinderen(z.id);
+    return k.length ? `<button class="rm-verd ${rmZone === z.id ? 'on' : ''}" data-rm-zone="${esc(z.id)}">${esc(z.name)}</button>${k.map(item).join('')}` : item(z); }).join('');
+  // inhoud
+  const Z0 = ZONES[rmZone], kids = rmKinderen(rmZone), S = rmSamenvatting(rmAlleIds(rmZone));
+  $('rmStand').querySelector('span').textContent = Z0.name;
+  const pad = []; let p = ZONES[Z0.parent]; while(p && p.parent){ pad.unshift(p.name); p = ZONES[p.parent]; }
+  const feit = (kl, i, w, sub) => `<span class="rm-feit ${kl}">${ic(i)}<span><b>${w}</b><small>${sub}</small></span></span>`;
+  const feiten = [
+    S.temp != null ? feit('blauw', 'thermo', nl(S.temp) + '°', S.hum != null ? `luchtvochtigheid ${S.hum}%` : 'temperatuur') : '',
+    S.lampen.length ? feit(S.aan.length ? 'aan' : '', 'bulb', `${S.aan.length}/${S.lampen.length}`, 'lampen aan') : '',
+    S.ds.some(d => heeft(d,'alarm_motion')) ? feit(S.beweging ? 'aan' : '', 'run', S.beweging ? 'Nu' : 'Geen', 'beweging') : '',
+    S.open.length ? feit('let', 'door', S.open.length + ' open', S.open.map(d => d.name).join(', ')) : '',
+    S.water ? feit('let', 'druppel', 'Water!', 'watersensor') : '',
+    S.weg.length ? feit('let', 'kruis', S.weg.length, 'niet bereikbaar') : '',
+    S.laag.length ? feit('let', 'batterij', S.laag.length, 'batterij laag') : '' ].join('');
+  const acties = S.lampen.length ? `<div class="rm-acties">${S.aan.length ? `<button class="rm-knop" data-rm-alle="uit">${ic('bulb')}Alle lampen uit</button>` : ''}${S.aan.length < S.lampen.length ? `<button class="rm-knop" data-rm-alle="aan">${ic('bulb')}Alle aan</button>` : ''}</div>` : '';
+  let h = `<div class="rm-kop"><div><div class="rm-pad">${esc(pad.join(' › '))}</div><h2>${esc(Z0.name)}</h2></div>${acties}</div><div class="rm-feiten">${feiten}</div>`;
+  if(kids.length){                                   // verdieping: kamers als kaarten
+    h += `<div class="rm-sec">Kamers</div><div class="rm-kamers">${kids.map(k => { const K = rmSamenvatting(rmAlleIds(k.id));
+      return `<button class="rm-kamer ${K.aan.length ? 'aan' : ''}" data-rm-zone="${esc(k.id)}"><b>${esc(k.name)}</b><small>${[K.lampen.length ? `${K.aan.length}/${K.lampen.length} lampen aan` : '', K.open.length ? `${K.open.length} open` : '', K.beweging ? 'beweging' : ''].filter(Boolean).join(' · ') || '&nbsp;'}</small><span class="rk-t">${K.temp != null ? nl(K.temp) + '°' : ''}</span></button>`; }).join('')}</div>`;
+  }
+  const eigen = rmDevsIn([rmZone]), per = s => eigen.filter(d => rmSoort(d) === s);
+  const lampen = per('lamp');
+  if(lampen.length) h += `<div class="rm-sec">Lampen${kids.length ? ' (' + esc(Z0.name) + ')' : ''}</div><div class="rm-lampen">${lampen.map(d => { const aan = cap(d,'onoff') === true, dim = cap(d,'dim');
+    return `<button class="rm-lamp ${aan ? 'aan' : ''} ${d.available === false ? 'weg' : ''}" data-rm-lamp="${esc(d.id)}">${ic('bulb')}<span class="t"><b>${esc(d.name)}</b><small>${d.available === false ? 'niet bereikbaar' : aan ? (typeof dim === 'number' ? Math.round(dim * 100) + '%' : 'aan') : 'uit'}</small></span></button>`; }).join('')}</div>`;
+  const rij = (d, i, sub, w, extra = '', kl = '') => `<div class="rm-rij ${kl} ${d.available === false ? 'weg' : ''}">${ic(i)}<span class="t"><b>${esc(d.name)}</b><small>${sub}</small></span>${w ? `<span class="w">${w}</span>` : ''}${extra}</div>`;
+  const klim = per('klimaat');
+  if(klim.length) h += `<div class="rm-sec">Klimaat</div><div class="rm-rijen">${klim.map(d => { const m = cap(d,'measure_temperature'), t = cap(d,'target_temperature'), aan = cap(d,'onoff');
+    return rij(d, d.class === 'airconditioning' ? 'ac' : 'thermo', [t != null ? `doel ${nl(t)}°` : '', aan === false ? 'uit' : aan === true ? 'aan' : '', typeof cap(d,'measure_humidity') === 'number' ? cap(d,'measure_humidity') + '%' : ''].filter(Boolean).join(' · '), m != null ? nl(m) + '°' : '', '', aan === true ? 'aan' : ''); }).join('')}</div>`;
+  const media = per('media');
+  if(media.length) h += `<div class="rm-sec">Media</div><div class="rm-rijen">${media.map(d => { const sp = cap(d,'speaker_playing'), aan = cap(d,'onoff');
+    const sub = sp ? [cap(d,'speaker_artist'), cap(d,'speaker_track')].filter(Boolean).join(' – ') || 'speelt' : aan === true ? 'aan' : aan === false ? 'uit' : 'gepauzeerd';
+    const knop = heeft(d,'speaker_playing') ? `<button class="rm-knop ${sp ? 'aan' : ''}" data-rm-media="${esc(d.id)}" aria-label="${sp ? 'Pauzeren' : 'Afspelen'}">${sp ? '❚❚' : '▶'}</button>` : heeft(d,'onoff') ? `<button class="rm-knop ${aan ? 'aan' : ''}" data-rm-aan="${esc(d.id)}">${ic('power')}</button>` : '';
+    return rij(d, 'music', esc(sub), '', knop, sp || aan ? 'aan' : ''); }).join('')}</div>`;
+  const gord = per('gordijn');
+  if(gord.length) h += `<div class="rm-sec">Gordijnen</div><div class="rm-rijen">${gord.map(d => { const v = cap(d,'windowcoverings_set');
+    return rij(d, 'blinds', typeof v === 'number' ? (v > .96 ? 'open' : v < .04 ? 'dicht' : Math.round(v * 100) + '% open') : '', '', [GK.links, GK.rechts].includes(d.id) ? `<button class="rm-knop" data-gp-open="1">Bediening</button>` : ''); }).join('')}</div>`;
+  const sch = per('schakelaar');
+  if(sch.length) h += `<div class="rm-sec">Schakelaars</div><div class="rm-rijen">${sch.map(d => { const aan = cap(d,'onoff') === true, w = cap(d,'measure_power');
+    return rij(d, 'power', [aan ? 'aan' : 'uit', typeof w === 'number' ? nl(w, 0) + ' W' : ''].filter(Boolean).join(' · '), '', `<button class="rm-knop ${aan ? 'aan' : ''}" data-rm-aan="${esc(d.id)}">${aan ? 'Aan' : 'Uit'}</button>`, aan ? 'aan' : ''); }).join('')}</div>`;
+  const sens = per('sensor');
+  if(sens.length) h += `<div class="rm-sec">Sensoren</div><div class="rm-rijen">${sens.map(d => {
+    const delen = [], b = cap(d,'measure_battery'); let kl = '', icoon = 'thermo', w = '';
+    if(typeof cap(d,'measure_temperature') === 'number') w = nl(cap(d,'measure_temperature')) + '°';
+    if(typeof cap(d,'measure_humidity') === 'number') delen.push(cap(d,'measure_humidity') + '%');
+    if(heeft(d,'alarm_contact')){ icoon = 'door'; const o = cap(d,'alarm_contact'); w = o == null ? '' : o ? 'Open' : 'Dicht'; if(o) kl = 'open'; }
+    if(heeft(d,'alarm_water')){ icoon = 'druppel'; const n = cap(d,'alarm_water'); w = n == null ? '' : n ? 'Water!' : 'Droog'; if(n) kl = 'let'; }
+    if(heeft(d,'alarm_motion') && !heeft(d,'alarm_contact') && !heeft(d,'alarm_water') && typeof cap(d,'measure_temperature') !== 'number'){ icoon = 'run'; w = cap(d,'alarm_motion') ? 'Beweging' : 'Rustig'; if(cap(d,'alarm_motion')) kl = 'aan'; }
+    else if(heeft(d,'alarm_motion')) delen.push(cap(d,'alarm_motion') ? 'beweging' : 'geen beweging');
+    if(typeof b === 'number') delen.push(`batterij ${b}%`); if(typeof b === 'number' && b < 25 && !kl) kl = 'let';
+    return rij(d, icoon, esc(d.available === false ? 'niet bereikbaar' : delen.join(' · ')), w, '', kl); }).join('')}</div>`;
+  if(!kids.length && !eigen.some(rmSoort)) h += '<div class="rm-leeg">Geen bedienbare apparaten in deze ruimte.</div>';
+  $('rmInhoud').innerHTML = h;
+}
+async function rmKlik(el){
+  if(el.dataset.rmZone){ rmZone = el.dataset.rmZone; try { localStorage.setItem(RM_KEY, rmZone); } catch(e){} tekenRuimtes(); document.querySelector('main')?.scrollTo?.(0, 0); return; }
+  const zet = (id, k, v) => opdracht(() => zetCap(id, k, v), () => { const d = DEVS[id]; if(d?.capabilitiesObj?.[k]) d.capabilitiesObj[k].value = v; });
+  if(el.dataset.rmLamp){ const d = dev(el.dataset.rmLamp); await zet(d.id, 'onoff', !(cap(d,'onoff') === true)); return tekenRuimtes(); }
+  if(el.dataset.rmAan){ const d = dev(el.dataset.rmAan); await zet(d.id, 'onoff', !(cap(d,'onoff') === true)); return tekenRuimtes(); }
+  if(el.dataset.rmMedia){ const d = dev(el.dataset.rmMedia); await zet(d.id, 'speaker_playing', !(cap(d,'speaker_playing') === true)); return tekenRuimtes(); }
+  if(el.dataset.rmAlle){ const aan = el.dataset.rmAlle === 'aan', ls = rmSamenvatting(rmAlleIds(rmZone)).lampen.filter(d => d.available !== false && (cap(d,'onoff') === true) !== aan);
+    await opdracht(() => Promise.all(ls.map(d => zetCap(d.id, 'onoff', aan))), () => ls.forEach(d => { d.capabilitiesObj.onoff.value = aan; })); return tekenRuimtes(); }
+  if(el.dataset.gpOpen) return openGordijnen();
+}
 function tekenBandChip(){
   const el = $('bandChip'); if(!el) return;
   const I = bandWisselInfo(); let html = '';
