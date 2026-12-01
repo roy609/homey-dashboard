@@ -780,6 +780,16 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .gv-bar { height:5px; border-radius:100px; background:rgba(128,128,128,.2); margin-top:5px; overflow:hidden; }
 .gv-bar i { display:block; height:100%; background:var(--amber); border-radius:100px; }
 .var-keuze { grid-column:1 / -1; }
+.var-chips { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; }
+.var-chips { gap:6px; }
+.var-chip { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:4px 11px 4px 5px; border-radius:999px; border:1px solid var(--border2); background:var(--bg-card); color:var(--text-muted); font:inherit; font-size:12.5px; cursor:pointer; }
+.var-chip svg { width:15px; height:15px; padding:5px; box-sizing:content-box; border-radius:50%; background:var(--bg-inset); }
+.var-chip.plant svg { color:var(--green); background:var(--green-dim); } .var-chip.vuur svg { color:var(--red); background:var(--red-dim); }
+.var-chip b { color:var(--text-primary); font-weight:700; }
+#gordijnPaneel .modal { max-width:620px; position:relative; padding:0; background:none; border:0; box-shadow:none; }
+#gordijnPaneel .card.gordijn { margin:0; }
+.tile.gp-laag .t-state { color:var(--amber); }
+#gordijnPaneel .gp-sluit { position:absolute; top:12px; right:12px; z-index:2; }
 
 .var-nul { cursor:pointer; position:relative; overflow:hidden; transition:border-color .2s, background-color .2s, transform .1s; user-select:none; }
 .var-nul:active { transform:scale(.97); }
@@ -1594,6 +1604,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
       <div class="tuin-rechts">
         <div class="sec-label">Moods</div>
         <div class="moods" id="moodsTuin" style="margin:8px 0 14px"></div>
+        <div class="g2" id="tuinVars" style="margin-bottom:14px"></div>
         <div class="sec-label">Verlichting en stopcontacten</div>
         <div class="g3" id="tuinTegels" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:8px"></div>
       </div>
@@ -1825,6 +1836,13 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
   </div>
 </div>
 
+<div class="overlay" id="gordijnPaneel">
+  <div class="modal" role="dialog" aria-label="Gordijnen">
+    <button class="lp-knop gp-sluit" data-gp-sluit="1" aria-label="Sluiten" data-icon="kruis"></button>
+    <div id="gordijnKaart"></div>
+  </div>
+</div>
+
 <div class="overlay" id="stofPaneel">
   <div class="modal lp" role="dialog" aria-label="Stofzuiger">
     <div class="lp-kop">
@@ -1944,6 +1962,7 @@ const CONFIG = {
     { id:'db1057e0-0d95-4c63-ac55-626ad61779bd', naam:'Thuiswerken Roy', soort:'schakelaar', icoon:'laptop' },
     { id:'75d83bdd-6e22-4e11-8d12-51328495fd64', naam:'Visite',          soort:'schakelaar', icoon:'users' },
     { id:'4e5db254-7e95-4884-ba36-537fe6029ff3', naam:'Stofzuiger',      soort:'stofzuiger', icoon:'vacuum' },   // "Robotstofzuiger" (eufy)
+    { id:'gordijnen',                            naam:'Gordijnen',       soort:'gordijnen',  icoon:'blinds' },    // opent de gordijnen in een pop-up
     { id:'radio',                                naam:'Muziek',          soort:'radio',      icoon:'music' },     // volle breedte onderaan
   ],
   // Gordijnen woonkamer: één kaart voor links en rechts samen
@@ -1959,10 +1978,12 @@ const CONFIG = {
   // Logic-variabelen (op id, zodat een naamswijziging niets breekt)
   variabelen: [
     // naarNul:true → tik twee keer op de kaart om de teller op 0 te zetten; het potloodje opent het venster voor een ander getal
-    { id:'cc5de3c1-6487-45f5-b091-f1da600a8aba', naam:'Planten water (beneden)', bewerkbaar:true, naarNul:true, icoon:'boompje' },
-    { id:'c40099ba-20bc-4819-9ce9-f8b35d811166', naam:'Planten water (boven)',   bewerkbaar:true, naarNul:true, icoon:'boompje' },
-    { id:'c5dd0dff-bee1-4593-b46f-6472b72557d7', naam:'Check rookmelders',       bewerkbaar:true, naarNul:true, icoon:'flame' },
-    { id:'a8da1222-3694-4e4e-8549-308b15ac7bd4', naam:'Verlichting tuin aan',    bewerkbaar:true }, // ja/nee: tik wisselt direct
+    { id:'cc5de3c1-6487-45f5-b091-f1da600a8aba', naam:'Planten water (beneden)', bewerkbaar:true, naarNul:true, icoon:'boompje', groot:v => v > 14, kort:'Planten beneden' },
+    { id:'c40099ba-20bc-4819-9ce9-f8b35d811166', naam:'Planten water (boven)',   bewerkbaar:true, naarNul:true, icoon:'boompje', groot:v => v > 14, kort:'Planten boven' },
+    { id:'c5dd0dff-bee1-4593-b46f-6472b72557d7', naam:'Check rookmelders',       bewerkbaar:true, naarNul:true, icoon:'flame', groot:v => v > 31, kort:'Rookmelders' },
+    { id:'a8da1222-3694-4e4e-8549-308b15ac7bd4', naam:'Verlichting tuin aan',    bewerkbaar:true, groot:v => v === true, alleenGroot:true, tuin:true }, // ja/nee: tik wisselt direct; thuis alleen bij Ja, knop op de tuinpagina
+    // groot:v=>… → alleen als grote kaart op het hoofddashboard als dat klopt, anders als klein labeltje (kort = tekst);
+    // alleenGroot → geen labeltje, dan helemaal niet tonen. tuin → ook als kaart op de tuinpagina.
     // keuzes → knoppen om direct een stand te kiezen. Wil je namen i.p.v. cijfers:
     // keuzes:[{waarde:0,label:'Uit'},{waarde:1,label:'Sfeer'},{waarde:2,label:'Fel'}]
     { id:'da2006d6-9f23-402a-a60c-3be9caaf47d7', naam:'Keukenverlichting', keuzes:[
@@ -2139,9 +2160,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '149';
+const DASHBOARD_VERSIE = '151';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'151', datum:'01-12-2026', punten:[ 'Hoofddashboard: "Planten water" staat alleen nog als grote kaart als het langer dan 14 dagen geleden is, "Check rookmelders" als het langer dan 31 dagen is. Anders staan ze als klein labeltje met het aantal dagen; tik erop om het getal te zien of aan te passen.', '"Verlichting tuin aan" staat alleen nog op het hoofddashboard als die op Ja staat. De knop staat nu op de tuinpagina, onder de moods.', 'De gordijnen zijn een vierkante tegel geworden (onder Thuiswerken Roy). Tik erop voor de bediening in een pop-up, net als bij de stofzuiger.' ] },
   { v:'149', datum:'26-11-2026', punten:[ 'Pakjes: een los volgnummer wordt weer goed doorgegeven aan Parcel Tracker. Na een update van die app moet ook de vervoerder worden meegestuurd; het dashboard kiest nu "Automatisch herkennen". Lukt dat toch niet, dan probeert het dashboard het nummer als tekst door te geven.' ] },
   { v:'148', datum:'25-11-2026', punten:[ 'Beleggingen: een bedrag met een punt als decimaalteken (bijv. 1234.50) wordt nu goed gelezen; voorheen werd de punt weggelaten en werd het bedrag 100× te hoog. 1.234,50 en 1234,50 blijven werken.', 'Beleggingsgrafiek: losse uitschieters in de historie (meer dan 3× hoger of lager dan de punten eromheen) worden niet meer getekend, zodat een tijdelijke tikfout geen piek geeft.' ] },
   { v:'147', datum:'25-11-2026', punten:[ 'Nieuwe vijverpagina: tik op de vijver in de achtertuinfoto (of op het temperatuurlabel bij de vijver).', 'Watertemperatuur (van een sensor die je kiest bij Instellingen, of je laatste handmatige meting), met voeradvies voor goudvissen op basis van de watertemperatuur: wel of niet voeren, welk voer, hoe vaak en een indicatie van de hoeveelheid.', 'Waterwaarden (pH, KH, GH, nitriet, nitraat, ammonium, zuurstof) met streefwaarden en kleurstatus, en wanneer de volgende test zinvol is.', 'Seizoenstaken per maand om af te vinken, meldingen bij vorst en hitte, en een overzicht wanneer je welke toevoeging gebruikt (met wanneer je die voor het laatst gebruikte).', 'Logboek voor metingen, voeren, toevoegingen en onderhoud. Wordt bewaard in Homey zodra de variabele Vijver-logboek (dashboard) bestaat, anders alleen op deze tablet.' ] },
@@ -2693,7 +2715,23 @@ function flitsNul(id){
   if(el){ el.classList.add('gedaan'); setTimeout(() => el.classList.remove('gedaan'), 900); }
 }
 function tekenVariabelen(){
-  $('variabelen').innerHTML = CONFIG.variabelen.map(v => {
+  const groot = [], klein = [];
+  for(const v of CONFIG.variabelen){
+    const x = VARS[v.id]; if(!x) continue;
+    if(!v.groot || v.groot(x.value)) groot.push(v);
+    else if(!v.alleenGroot) klein.push(v);
+  }
+  const chips = klein.map(v => { const x = VARS[v.id];
+    const w = typeof x.value === 'number' ? `${nl(x.value, 0)} d` : x.value === true ? 'Ja' : x.value === false ? 'Nee' : esc(x.value);
+    return `<button class="var-chip ${v.icoon === 'boompje' ? 'plant' : v.icoon === 'flame' ? 'vuur' : ''}" data-var="${esc(v.id)}" aria-label="${esc(v.naam)}: ${w}">${ic(v.icoon || 'hash')}<span>${esc(v.kort || v.naam)}</span><b>${w}</b></button>`; }).join('');
+  const kaarten = groot.map(varKaartHtml);
+  const iKeuze = groot.findIndex(v => v.keuzes);                        // labeltjes vóór de keuzekaart (keukenverlichting)
+  if(chips) kaarten.splice(iKeuze < 0 ? kaarten.length : iKeuze, 0, `<div class="var-chips">${chips}</div>`);
+  $('variabelen').innerHTML = kaarten.join('') || '<span class="leeg">Geen variabelen gevonden</span>';
+  const tv = $('tuinVars');
+  if(tv) tv.innerHTML = CONFIG.variabelen.filter(v => v.tuin && VARS[v.id]).map(varKaartHtml).join('');
+}
+function varKaartHtml(v){
     const x = VARS[v.id];
     if(!x) return '';
     const isBool = x.type === 'boolean';
@@ -2721,11 +2759,11 @@ function tekenVariabelen(){
     return `<div class="card ${kanBewerken ? 'var-edit' : ''}" ${kanBewerken ? `data-var="${esc(v.id)}"` : ''}><div class="row"><div class="grow"><div class="card-title">${esc(v.naam)}</div>
       <div class="var-val ${isBool ? (x.value ? 'ja' : 'nee') : ''}">${waarde}</div></div>
       <div class="ico ${isBool ? (x.value ? 'green' : '') : 'blue'}">${ic(isBool ? 'check' : 'hash')}</div></div></div>`;
-  }).join('') || '<span class="leeg">Geen variabelen gevonden</span>';
 }
 
 function tegelHtml(t){
   if(t.soort === 'radio') return radioTegelHtml(t);
+  if(t.soort === 'gordijnen') return gordijnTegelHtml(t);
   const d = dev(t.id);
   if(!d) return '';
   const offline = d.available === false;
@@ -2760,7 +2798,21 @@ function tegelHtml(t){
 function tekenTegels(){ if(gordijnSleept) return;   // niet verversen terwijl je een gordijn versleept
   const tg = CONFIG.tegels.map(tegelHtml), iRadio = CONFIG.tegels.findIndex(t => t.soort === 'radio');
   if(kerstAan()) tg.splice(iRadio < 0 ? tg.length : iRadio, 0, kerstKaartHtml());
-  $('tegels').innerHTML = tg.join('') + '<div class="gordijn-plek" id="gordijnKaart"></div>'; tekenGordijnen(); }
+  $('tegels').innerHTML = tg.join(''); tekenGordijnen(); }
+/* Gordijnen als vierkante tegel; tik opent de bediening in een pop-up */
+function gordijnTegelHtml(t){
+  const L = dev(GK.links), R = dev(GK.rechts); if(!L && !R) return '';
+  const offline = [L, R].some(d => d && d.available === false);
+  const laag = [L, R].some(d => typeof cap(d,'measure_battery') === 'number' && cap(d,'measure_battery') < 25);
+  const fL = dichtVan(L), fR = dichtVan(R);
+  const kort = f => f == null ? '–' : f < .04 ? 'open' : f > .96 ? 'dicht' : Math.round(f * 100) + '%';
+  const staat = offline ? 'Niet bereikbaar' : laag ? 'Batterij laag' : fL != null && fR != null && Math.abs(fL - fR) < .04 ? `Beide ${kort(fL)}` : `L ${kort(fL)} · R ${kort(fR)}`;
+  return `<div class="card tile ${offline ? 'storing' : laag ? 'gp-laag' : ''}" data-tegel="gordijnen" data-soort="gordijnen">
+    <div class="t-top"><div class="ico">${ic(t.icoon)}</div><div class="pwr">${ic('rechts')}</div></div>
+    <div><div class="t-name">${esc(t.naam)}</div><div class="t-state">${esc(staat)}</div></div></div>`;
+}
+function openGordijnen(){ $('gordijnPaneel').classList.add('on'); tekenGordijnen(); }
+function sluitGordijnen(){ $('gordijnPaneel').classList.remove('on'); }
 /* Kerstkaartje: aftellen tot Kerst + snelknoppen voor de kerstverlichting en de kerstradio */
 function kerstKaartHtml(){
   const nu = new Date(), v = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()), kerst = new Date(nu.getFullYear(), 11, 25);
@@ -5453,6 +5505,7 @@ async function opdracht(fn, demoFn){
 async function klikTegel(el){
   if(el.dataset.soort === 'radio') return openRadio();
   if(el.dataset.soort === 'stofzuiger') return openStof();
+  if(el.dataset.soort === 'gordijnen') return openGordijnen();
   const id = el.dataset.tegel, soort = el.dataset.soort, d = dev(id);
   if(!d || d.available === false || soort === 'gordijn' || soort === 'status') return;
   el.classList.add('busy');
@@ -6836,6 +6889,7 @@ document.addEventListener('click', e => {
   if(bwOpen && (e.target === $('bewonerPaneel') || e.target.closest('[data-bw-sluit]'))) return sluitBewoner();
   const bwa = e.target.closest('[data-bwactie]'); if(bwa) return bewonerActie(bwa.dataset.bwactie);
   const bw = e.target.closest('#bewoners [data-bewoner]'); if(bw) return openBewoner(bw.dataset.bewoner);
+  if(e.target === $('gordijnPaneel') || e.target.closest('[data-gp-sluit]')) return sluitGordijnen();
   if(stOpen && (e.target === $('stofPaneel') || e.target.closest('[data-st-sluit]'))) return sluitStof();
   const stk = e.target.closest('[data-stkies]'); if(stk) return kiesStof(stk.dataset.stkies, stk.dataset.stwaarde);
   const sta = e.target.closest('[data-stactie]'); if(sta) return stofActie(sta.dataset.stactie);
@@ -6892,6 +6946,7 @@ document.addEventListener('keydown', e => {
   if(e.key === 'Escape' && rdOpen) return sluitRadio();
   if(e.key === 'Escape' && bwgOpen) return sluitBeweging();
   if(e.key === 'Escape' && bwOpen) return sluitBewoner();
+  if(e.key === 'Escape' && $('gordijnPaneel')?.classList.contains('on')) return sluitGordijnen();
   if(e.key === 'Escape' && stOpen) return sluitStof();
   if(e.key === 'Escape' && klOpen) return sluitKlimaat();
   if(e.key === 'Escape' && mdOpen) return sluitMedia();
