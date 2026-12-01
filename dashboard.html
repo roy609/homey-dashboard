@@ -780,6 +780,41 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .gv-bar { height:5px; border-radius:100px; background:rgba(128,128,128,.2); margin-top:5px; overflow:hidden; }
 .gv-bar i { display:block; height:100%; background:var(--amber); border-radius:100px; }
 .var-keuze { grid-column:1 / -1; }
+.nu-blok { display:flex; flex-direction:column; gap:8px; }
+.nb-kop { display:flex; align-items:center; justify-content:space-between; margin:2px 2px 0; }
+.nb-kop span { font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--text-muted); text-transform:uppercase; }
+.nb-plus { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 11px; border-radius:10px; border:1px solid var(--border2); background:var(--bg-inset); color:var(--text-primary); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.nb-plus svg { width:14px; height:14px; color:var(--amber); }
+.nb-lijst { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.nb-lijst .rdw-chip, .nb-lijst .pakje-chip, .nb-lijst .afval-chip, .nb-lijst .nb-var {
+  display:flex; align-items:center; gap:9px; width:100%; min-width:0; min-height:46px; padding:6px 10px; border-radius:13px; white-space:normal; text-align:left;
+  font:inherit; font-size:12.5px; font-weight:700; border:1px solid var(--border); background:var(--bg-card); color:var(--text-primary); cursor:pointer; position:relative; overflow:hidden; }
+.nb-lijst .pakje-chip[hidden] { display:none; }
+.nb-lijst .pk-chip-tekst { min-width:0; flex:1; } .nb-lijst .pk-chip-tekst > * { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nb-lijst .pk-chip-tekst small { font-size:11.5px; font-weight:600; color:var(--text-muted); opacity:1; }
+.nb-lijst .rdw-chip > svg, .nb-lijst .pakje-chip > svg, .nb-lijst .nb-var > svg { width:16px; height:16px; padding:7px; box-sizing:content-box; border-radius:9px; background:var(--bg-inset); flex-shrink:0; color:var(--text-muted); }
+.nb-lijst .rdw-chip > svg { color:var(--amber); background:var(--amber-dim); }
+.nb-lijst .pakje-chip > svg { color:var(--purple, #A78BFA); background:rgba(167,139,250,.15); }
+.nb-var.plant > svg { color:var(--green) !important; background:var(--green-dim) !important; } .nb-var.vuur > svg { color:var(--red) !important; background:var(--red-dim) !important; }
+/* wat aandacht vraagt: volle breedte, groter en gekleurd, bovenaan */
+.nb-lijst .rdw-chip.rood, .nb-lijst .pakje-chip.probleem, .nb-lijst .pakje-chip.onderweg, .nb-lijst .afval-chip:not(.rustig), .nb-lijst .nb-var.groot, .nb-lijst .rdw-chip.nb-groot {
+  grid-column:1 / -1; order:-1; min-height:56px; font-size:14px; padding:8px 10px; }
+.nb-lijst .rdw-chip.rood { background:linear-gradient(90deg, var(--red-dim), var(--bg-card) 75%); border-color:rgba(239,68,68,.5); }
+.nb-lijst .rdw-chip.rood > svg { color:var(--red); background:var(--red-dim); }
+.nb-lijst .pakje-chip.onderweg { background:linear-gradient(90deg, var(--amber-dim), var(--bg-card) 75%); border-color:rgba(245,165,36,.5); }
+.nb-lijst .pakje-chip.probleem { background:linear-gradient(90deg, var(--red-dim), var(--bg-card) 75%); border-color:rgba(239,68,68,.5); }
+.nb-lijst .nb-var.groot.vuur { background:linear-gradient(90deg, var(--red-dim), var(--bg-card) 75%); border-color:rgba(239,68,68,.5); }
+.nb-lijst .nb-var.groot.plant { background:linear-gradient(90deg, var(--green-dim), var(--bg-card) 75%); border-color:rgba(74,222,128,.45); }
+.nb-lijst .nb-var.groot > svg { width:19px; height:19px; padding:9px; border-radius:11px; }
+.nb-lijst .nb-var.groot .pk-chip-tekst > span { font-size:14px; }
+.nb-actie { position:relative; overflow:hidden; flex-shrink:0; padding:8px 12px; border-radius:10px; border:1px solid var(--border2); background:rgba(255,255,255,.08); color:var(--text-primary); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+.nb-actie.gewapend { background:var(--red-dim); color:var(--red); border-color:var(--red); }
+.nb-var.gedaan { box-shadow:0 0 0 2px var(--green) inset; }
+.nb-lijst .afval-chip.nu { animation:afvalPuls 2.4s ease-in-out infinite; }
+.nb-lijst .afval-chip .afval-ico { width:32px; height:32px; }
+.nb-lijst .afval-chip.rustig { background:var(--bg-card); color:var(--text-primary); }
+.nb-lijst .afval-chip.rustig .afval-ico { width:30px; height:30px; border-radius:9px; background:var(--bg-inset); color:var(--text-muted); }
+.nb-lijst .afval-chip:not(.rustig) { border-radius:13px; }
 .var-chips { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; }
 .var-chips { gap:6px; }
 .var-chip { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:4px 11px 4px 5px; border-radius:999px; border:1px solid var(--border2); background:var(--bg-card); color:var(--text-muted); font:inherit; font-size:12.5px; cursor:pointer; }
@@ -1527,8 +1562,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
       <div class="top-rechts"><div class="top-knoppen" id="huisKaarten"></div>
       <div class="top-eind"><span class="pill demo" id="status"><i></i><span id="statusTekst">Demo</span></span></div></div>
       <div class="top-meldingen"><button class="bel-chip" id="belChip" data-slot="beleg" aria-label="Beleggingen"></button>
-        <div class="pakje-blok" id="pakjeBlok"><button class="pakje-chip" id="pakjeChip" hidden data-pakjes="1"></button><button class="pakje-plus" data-pakje-plus="1" aria-label="Pakje toevoegen" title="Pakje toevoegen"><span data-icon="pakket"></span><b>+</b></button></div>
-        <span class="rdw-chips" id="rdwChips"></span><span class="rdw-chips" id="notionChip"></span><span class="rdw-chips" id="bandChip"></span><span class="rdw-chips" id="afvalChip"></span></div>
+</div>
     </div>
     <div class="board">
       <!-- Links: huiskaart (energie, klok, weer) en variabelen -->
@@ -1540,15 +1574,22 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
           <div class="hk-klok"><b id="klok">–</b><span id="datum">–</span></div>
           <div class="hk-weer" data-regen="1" role="button" aria-label="Regen en buienradar"><b id="weerTemp">–</b><span id="weerSub">–</span><span class="hk-regen" id="regenRegel"></span></div>
         </div>
-        <div class="sec-label">Variabelen</div>
+        <!-- Nu belangrijk: alle meldingen (afval, pakjes, APK, taken, banden, planten, rookmelders); wat aandacht vraagt staat groot bovenaan -->
+        <div class="nu-blok" id="nuBlok">
+          <div class="nb-kop"><span>Nu belangrijk</span><button class="nb-plus" data-pakje-plus="1" aria-label="Pakje toevoegen" title="Pakje toevoegen"><span data-icon="pakket"></span>+ Pakje</button></div>
+          <div class="nb-lijst">
+            <span class="rdw-chips" id="afvalChip"></span><button class="pakje-chip" id="pakjeChip" hidden data-pakjes="1"></button>
+            <span class="rdw-chips" id="rdwChips"></span><span class="rdw-chips" id="notionChip"></span><span class="rdw-chips" id="bandChip"></span>
+            <span class="rdw-chips" id="nuVars"></span>
+          </div>
+        </div>
         <div class="g2" id="variabelen"></div>
       </div>
 
       <!-- Midden: tegels -->
       <div class="col">
-        <div class="g3" id="tegels"></div>
-        <div class="sec-label muziek-label" hidden>Muziek</div>
         <div class="card muziek" id="muziekKaart" hidden></div>
+        <div class="g3" id="tegels"></div>
       </div>
 
       <!-- Rechts: woonkamer en klimaat -->
@@ -2024,9 +2065,9 @@ const CONFIG = {
   // Logic-variabelen (op id, zodat een naamswijziging niets breekt)
   variabelen: [
     // naarNul:true → tik twee keer op de kaart om de teller op 0 te zetten; het potloodje opent het venster voor een ander getal
-    { id:'cc5de3c1-6487-45f5-b091-f1da600a8aba', naam:'Planten water (beneden)', bewerkbaar:true, naarNul:true, icoon:'boompje', groot:v => v > 14, kort:'Planten beneden' },
-    { id:'c40099ba-20bc-4819-9ce9-f8b35d811166', naam:'Planten water (boven)',   bewerkbaar:true, naarNul:true, icoon:'boompje', groot:v => v > 14, kort:'Planten boven' },
-    { id:'c5dd0dff-bee1-4593-b46f-6472b72557d7', naam:'Check rookmelders',       bewerkbaar:true, naarNul:true, icoon:'flame', groot:v => v > 31, kort:'Rookmelders' },
+    { id:'cc5de3c1-6487-45f5-b091-f1da600a8aba', naam:'Planten water (beneden)', bewerkbaar:true, naarNul:true, icoon:'boompje', groot:v => v > 14, kort:'Planten beneden', taak:'Planten beneden water geven', sub:'water gegeven' },
+    { id:'c40099ba-20bc-4819-9ce9-f8b35d811166', naam:'Planten water (boven)',   bewerkbaar:true, naarNul:true, icoon:'boompje', groot:v => v > 14, kort:'Planten boven', taak:'Planten boven water geven', sub:'water gegeven' },
+    { id:'c5dd0dff-bee1-4593-b46f-6472b72557d7', naam:'Check rookmelders',       bewerkbaar:true, naarNul:true, icoon:'flame', groot:v => v > 31, kort:'Rookmelders', taak:'Rookmelders testen', sub:'getest' },
     { id:'a8da1222-3694-4e4e-8549-308b15ac7bd4', naam:'Verlichting tuin aan',    bewerkbaar:true, groot:v => v === true, alleenGroot:true, tuin:true }, // ja/nee: tik wisselt direct; thuis alleen bij Ja, knop op de tuinpagina
     // groot:v=>… → alleen als grote kaart op het hoofddashboard als dat klopt, anders als klein labeltje (kort = tekst);
     // alleenGroot → geen labeltje, dan helemaal niet tonen. tuin → ook als kaart op de tuinpagina.
@@ -2206,9 +2247,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '152';
+const DASHBOARD_VERSIE = '153';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'153', datum:'01-12-2026', punten:[ 'Nieuw blok "Nu belangrijk" onder de huisfoto: afval, pakjes, APK, taken, banden, planten en rookmelders staan hier bij elkaar (in plaats van in de rij boven de foto). Wat aandacht vraagt staat groot en gekleurd bovenaan, de rest als klein blokje eronder.', 'Bij planten (na 14 dagen) en rookmelders (na 31 dagen) staat een knop Gedaan: twee keer tikken zet de teller op 0. Tik op het blokje zelf om het getal te zien of aan te passen.', 'Pakje toevoegen kan met de knop + Pakje rechtsboven het blok.', 'De muziekkaart staat nu bovenaan in het midden, boven Welterusten en de andere scènes.' ] },
   { v:'152', datum:'01-12-2026', punten:[ 'Nieuwe tegel Beveiliging (naast de gordijnen): groen als alles dicht is, oranje als er een deur of raam open staat, rood bij alarm of water bij de cv-ketel.', 'Tik erop om het alarm (Heimdall) op Thuis, Weg of Uit te zetten. Staat er iets open, dan vraagt het dashboard eerst om nog een keer te tikken. De Eufy-camera\u2019s volgen via de bestaande flow.', 'In de pop-up zie je ook alle deur- en raamsensoren en de watersensor, en een knop om een afgaand alarm uit te zetten.' ] },
   { v:'151', datum:'01-12-2026', punten:[ 'Hoofddashboard: "Planten water" staat alleen nog als grote kaart als het langer dan 14 dagen geleden is, "Check rookmelders" als het langer dan 31 dagen is. Anders staan ze als klein labeltje met het aantal dagen; tik erop om het getal te zien of aan te passen.', '"Verlichting tuin aan" staat alleen nog op het hoofddashboard als die op Ja staat. De knop staat nu op de tuinpagina, onder de moods.', 'De gordijnen zijn een vierkante tegel geworden (onder Thuiswerken Roy). Tik erop voor de bediening in een pop-up, net als bij de stofzuiger.' ] },
   { v:'150', datum:'26-11-2026', punten:[ 'Pakjes: bij het toevoegen kies je nu de vervoerder (PostNL, DHL, DPD, GLS, UPS enz.). Het dashboard stelt er zelf een voor aan de hand van het volgnummer; herkent het die niet, dan staat hij op "Automatisch herkennen" en kun je hem zelf kiezen. Zo hoeft Parcel Tracker de vervoerder niet meer te raden.' ] },
@@ -2774,13 +2816,14 @@ function tikNul(id){
   tekenVariabelen();
 }
 function flitsNul(id){
-  const el = document.querySelector(`[data-nul="${CSS.escape(id)}"]`);
+  const el = document.querySelector(`[data-nul="${CSS.escape(id)}"]`)?.closest('.nb-var') || document.querySelector(`[data-nul="${CSS.escape(id)}"]`);
   if(el){ el.classList.add('gedaan'); setTimeout(() => el.classList.remove('gedaan'), 900); }
 }
 function tekenVariabelen(){
-  const groot = [], klein = [];
+  const groot = [], klein = [], nu = [];
   for(const v of CONFIG.variabelen){
     const x = VARS[v.id]; if(!x) continue;
+    if(v.naarNul && x.type === 'number'){ nu.push(v); continue; }      // tellers staan in Nu belangrijk
     if(!v.groot || v.groot(x.value)) groot.push(v);
     else if(!v.alleenGroot) klein.push(v);
   }
@@ -2790,7 +2833,18 @@ function tekenVariabelen(){
   const kaarten = groot.map(varKaartHtml);
   const iKeuze = groot.findIndex(v => v.keuzes);                        // labeltjes vóór de keuzekaart (keukenverlichting)
   if(chips) kaarten.splice(iKeuze < 0 ? kaarten.length : iKeuze, 0, `<div class="var-chips">${chips}</div>`);
-  $('variabelen').innerHTML = kaarten.join('') || '<span class="leeg">Geen variabelen gevonden</span>';
+  $('variabelen').innerHTML = kaarten.join('');
+  const nv = $('nuVars');
+  if(nv) nv.innerHTML = nu.map(v => {
+    const x = VARS[v.id], n = x.value, dg = `${nl(n, 0)} ${n === 1 ? 'dag' : 'dagen'} geleden ${v.sub || ''}`.trim(), kl = v.icoon === 'flame' ? 'vuur' : 'plant';
+    if(v.groot && v.groot(n)){
+      const klaar = !!gewapend[v.id];
+      return `<div class="nb-var groot ${kl}" data-var="${esc(v.id)}" role="button" aria-label="${esc(v.taak || v.naam)}">${ic(v.icoon || 'hash')}
+        <span class="pk-chip-tekst"><span>${esc(v.taak || v.naam)}</span><small>${esc(dg)}</small></span>
+        <button class="nb-actie ${klaar ? 'gewapend' : ''}" data-nul="${esc(v.id)}" aria-label="Gedaan: op 0 zetten">${klaar ? 'Tik nog eens' : 'Gedaan'}${klaar ? '<span class="nul-balk"><i></i></span>' : ''}</button></div>`;
+    }
+    return `<button class="nb-var ${kl}" data-var="${esc(v.id)}" aria-label="${esc(v.naam)}: ${esc(dg)}">${ic(v.icoon || 'hash')}<span class="pk-chip-tekst"><span>${esc(v.kort || v.naam)}</span><small>${nl(n, 0)} ${n === 1 ? 'dag' : 'dagen'} geleden</small></span></button>`;
+  }).join('');
   const tv = $('tuinVars');
   if(tv) tv.innerHTML = CONFIG.variabelen.filter(v => v.tuin && VARS[v.id]).map(varKaartHtml).join('');
 }
@@ -2860,8 +2914,9 @@ function tegelHtml(t){
     <div><div class="t-name">${esc(t.naam)}</div><div class="t-state">${esc(staat)}</div></div></div>`;
 }
 function tekenTegels(){ if(gordijnSleept) return;   // niet verversen terwijl je een gordijn versleept
-  const tg = CONFIG.tegels.map(tegelHtml), iRadio = CONFIG.tegels.findIndex(t => t.soort === 'radio');
-  if(kerstAan()) tg.splice(iRadio < 0 ? tg.length : iRadio, 0, kerstKaartHtml());
+  // Muziek (radio) bovenaan, boven de scènes; de kerstkaart onderaan
+  const tg = [...CONFIG.tegels.filter(t => t.soort === 'radio'), ...CONFIG.tegels.filter(t => t.soort !== 'radio')].map(tegelHtml);
+  if(kerstAan()) tg.push(kerstKaartHtml());
   $('tegels').innerHTML = tg.join(''); tekenGordijnen(); tekenBev(); }
 /* Gordijnen als vierkante tegel; tik opent de bediening in een pop-up */
 function gordijnTegelHtml(t){
@@ -7354,7 +7409,7 @@ let mzSleept = false;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function tekenMuziek(){
   const d = TOON_MUZIEK ? muziekDev() : null, kaart = $('muziekKaart');
-  document.querySelector('.muziek-label').hidden = kaart.hidden = !d;
+  kaart.hidden = !d;
   if(!d || mzSleept) return;
   const speelt = cap(d,'speaker_playing') === true, uit = d.available === false;
   const titel = cap(d,'speaker_track') || (speelt ? 'Speelt' : 'Niets aan het afspelen');
