@@ -391,6 +391,19 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .vh-filter { display:flex; gap:6px; flex-wrap:wrap; }
 .vh-klaar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:14px 16px; border-radius:14px; background:var(--green-dim); margin-bottom:14px; }
 .vh-klaar b { font-size:15px; } .vh-klaar .grow { flex:1; min-width:200px; }
+.vh-nieuw { margin-bottom:18px; border:2px solid var(--accent, var(--blue)); }
+.vh-veld { margin-top:14px; } .vh-veld > label, .vh-veld > .lb { display:block; font-weight:700; font-size:14px; }
+.vh-veld .hint { font-size:12.5px; color:var(--text-muted); margin:2px 0 6px; }
+.vh-veld input[type=text], .vh-veld textarea, .vh-veld select { width:100%; box-sizing:border-box; min-height:42px; border-radius:9px; border:1px solid var(--border2); background:var(--bg-inset); color:var(--text-primary); padding:8px 10px; font:inherit; font-size:16px; }
+.vh-veld textarea { min-height:90px; resize:vertical; }
+.vh-2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 18px; } @media (max-width:800px){ .vh-2 { grid-template-columns:minmax(0,1fr); } }
+.vh-nieuw { min-width:0; overflow:hidden; } .vh-lijst span:not(.z) { min-width:0; overflow-wrap:anywhere; }
+.vh-lijst { max-height:230px; overflow:auto; border:1px solid var(--border2); border-radius:9px; margin-top:6px; background:var(--bg-inset); }
+.vh-lijst label { display:flex; gap:10px; align-items:center; padding:8px 10px; border-bottom:1px solid var(--border); font-size:14px; cursor:pointer; }
+.vh-lijst label:last-child { border-bottom:0; } .vh-lijst input { width:20px; height:20px; flex-shrink:0; }
+.vh-lijst .z { margin-left:auto; font-size:12px; color:var(--text-muted); white-space:nowrap; padding-left:8px; max-width:40%; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
+.vh-tag.eigen { background:var(--blue-dim, var(--bg-inset)); color:var(--blue, var(--text-primary)); }
+.vh-knoppen { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; align-items:center; }
 .tuin-indeling { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
 .tuin-rechts { min-width:0; }
 @media (max-width:800px){ .tuin-indeling { grid-template-columns:1fr; } }
@@ -1783,8 +1796,10 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
         <button class="btn" data-vh="f" data-f="alles">Alles</button>
         <button class="btn" data-vh="f" data-f="open">Open</button>
         <button class="btn" data-vh="f" data-f="klaar">Klaar</button>
+        <button class="btn primary" data-vh="nieuw">+ Toevoegen</button>
       </div>
     </div>
+    <div id="vhNieuw"></div>
     <div id="vhInhoud"></div>
   </section>
 
@@ -2350,6 +2365,7 @@ const CONFIG = {
 const DASHBOARD_VERSIE = '156';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'158', datum:'06-12-2026', punten:[ 'Verhuizing: met + Toevoegen (bovenaan) of + Taak (per onderdeel) zet je zelf een taak op de lijst.', 'Het formulier vraagt wat Claude nodig heeft om het net zo uit te werken als de andere taken: onderdeel, taak, toelichting (hoe het nu werkt en straks moet werken), de betrokken apparaten en flows, en eventueel een markering "wordt vervangen" of "functie/plek herzien".', 'Zelf toegevoegde taken krijgen het label Zelf toegevoegd en kun je weer wissen (twee keer tikken).' ] },
   { v:'157', datum:'06-12-2026', punten:[ 'Nieuwe pagina Verhuizing (menu links, onder Systeem): de checklist voor de verhuizing met totaalpercentage, een balk per onderdeel en de getekende afbeelding van het nieuwe huis.', 'Taken afvinken met één tik, met een notitie per taak. Alles wordt bewaard in de Homey-variabele "Verhuizing (dashboard)", zodat het op elk scherm hetzelfde is en Claude ook vinkjes kan zetten.', 'Apparaten komen live uit Homey, per verdieping: vink af als een apparaat in het nieuwe huis werkt. Wat niet mee hoeft te tellen haal je weg met ×.', 'Staat alles op 100%, dan vraagt de pagina of hij uit het menu mag.' ] },
   { v:'156', datum:'01-12-2026', punten:[ 'Het bitcoinlabel bovenaan het hoofddashboard is weggehaald. De pagina Beleggingen zelf werkt zoals voorheen.' ] },
   { v:'155', datum:'01-12-2026', punten:[ 'Muziek: blijft niet meer onterecht "speelt" aangeven. Een Spotify-speaker die al meer dan 20 minuten op hetzelfde nummer staat zonder dat Homey iets bijwerkt, of een ander apparaat dat al 4 uur niets meldt, telt niet meer als spelend. Radio die je via het dashboard start, blijft gewoon zichtbaar zolang Homey hem als spelend meldt. In het mediaoverzicht staat zo\u2019n apparaat als "Waarschijnlijk gestopt".', 'Muziek die je kort na het stoppen via het dashboard opnieuw start, wordt meteen weer getoond (voorheen soms pas na 10 minuten).', 'De muziekkaart toont nu ook wat er speelt op andere apparaten (bijv. tv of KPN-box) als er geen radio of Spotify speelt. In het mediaoverzicht staat bij wat speelt sinds wanneer Homey het voor het laatst heeft bijgewerkt.' ] },
@@ -8607,7 +8623,7 @@ function vijverKlik(a, el){
 /* ═════════════════════════════════════════════
    VERHUIZING
    Taken en vinkjes staan in de Homey-variabele "Verhuizing (dashboard)" (tekst, JSON), niet in deze code:
-   { v:1, fasen:[{k,n,l,rood}], taken:[{k,f,t,d,ids}], markeer:{deviceId:'rep'|'rev'}, st:{ sleutel:{ ok, door, n, uit } }, weg }
+   { v:1, fasen:[{k,n,l,rood}], taken:[{k,f,t,d,ids, dev?, fl?, fn?, eigen?{door,t}}], markeer:{deviceId:'rep'|'rev'}, st:{ sleutel:{ ok, door, n, uit } }, weg }
    Apparaten komen live uit Homey (per verdieping). Claude kan dezelfde variabele bijwerken.
 ═════════════════════════════════════════════ */
 var VH_NAAM = 'Verhuizing (dashboard)', VH_FOTO = 'img/verhuizing_huis.jpg';
@@ -8703,8 +8719,8 @@ function tekenVerhuis(){
   for(const f of D.fasen){
     const a = D.taken.filter(t => t.f === f.k), z = a.filter(t => zicht(vhOk(D, t.k)));
     const n = a.filter(t => vhOk(D, t.k)).length;
-    h += `<div class="card vh-sec ${f.rood ? 'rood' : ''}" id="vh-${esc(f.k)}"><div class="e-head"><div class="card-title">${esc(f.n)}</div><span class="vh-sub">${vhPct(n, a.length)}% · ${n} van ${a.length} klaar</span></div>
-      ${f.l ? `<div class="vh-sub">${esc(f.l)}</div>` : ''}${z.map(t => vhRij(D, t.k, t.t, esc(t.d || '') + (t.ids ? ` <span style="opacity:.7">(${esc(t.ids)})</span>` : ''))).join('') || '<div class="vh-sub" style="padding:10px 0">Niets in deze selectie.</div>'}</div>`;
+    h += `<div class="card vh-sec ${f.rood ? 'rood' : ''}" id="vh-${esc(f.k)}"><div class="e-head"><div class="card-title">${esc(f.n)}</div><span class="vh-sub">${vhPct(n, a.length)}% · ${n} van ${a.length} klaar</span><button class="vh-mini" style="margin-left:auto" data-vh="nieuw" data-f="${esc(f.k)}">+ Taak</button></div>
+      ${f.l ? `<div class="vh-sub">${esc(f.l)}</div>` : ''}${z.map(t => vhTaakRij(D, t)).join('') || '<div class="vh-sub" style="padding:10px 0">Niets in deze selectie.</div>'}</div>`;
   }
   h += `<div class="card vh-sec" id="vh-apparaten"><div class="e-head"><div class="card-title">Apparaten</div><span class="vh-sub">${vhPct(dOk, devs.length)}% · ${dOk} van ${devs.length} werkend</span></div>
     <div class="vh-sub">Live uit Homey, per verdieping. Een apparaat dat niet mee hoeft te tellen haal je weg met ×.</div>`;
@@ -8723,7 +8739,82 @@ function tekenVerhuis(){
   el.innerHTML = h;
   if(vhBewerk) $('vhNotitie')?.focus();
 }
+/* Zelf toevoegen: dezelfde velden die Claude gebruikt (fase, taak, toelichting, flows en apparaten op ID) */
+var vhFlows = null, vhDelKlik = null;
+function vhTaakRij(D, t){
+  const fl = (t.fn || []).length ? 'Flows: ' + t.fn.join(', ') : '';
+  const ap = (t.dev || []).map(id => DEVS[id]?.name || id.slice(0, 8)).join(', ');
+  const tekst = [esc(t.d || ''), fl && `<span style="opacity:.8">${esc(fl)}</span>`, ap && `<span style="opacity:.8">Apparaten: ${esc(ap)}</span>`].filter(Boolean).join('<br>')
+    + (t.ids && !t.eigen ? ` <span style="opacity:.7">(${esc(t.ids)})</span>` : '');
+  const tag = t.eigen ? `<span class="vh-tag eigen">Zelf toegevoegd${t.eigen.t ? ' · ' + esc(vhTijd(t.eigen.t)) : ''}</span>` : '';
+  const s = D.st[t.k] || {};
+  const knoppen = t.eigen ? `<div style="display:flex;gap:6px;flex-shrink:0"><button class="vh-mini" data-vh="notitie" data-k="${esc(t.k)}">${s.n ? 'Notitie' : '+ Notitie'}</button><button class="vh-mini ${vhDelKlik === t.k ? 'zeker' : ''}" data-vh="del" data-k="${esc(t.k)}">${vhDelKlik === t.k ? 'Zeker?' : 'Wis'}</button></div>` : null;
+  return vhRij(D, t.k, t.t, tekst, tag, knoppen);
+}
+async function vhLaadFlows(){
+  if(vhFlows) return vhFlows;
+  if(DEMO()) return vhFlows = [{ id:'a1b2c3d4-0000', name:'Avondverlichting (demo)', adv:0 }, { id:'e5f6a7b8-0000', name:'Rookmelders* (demo)', adv:1 }];
+  const r = await Promise.allSettled([homey('/api/manager/flow/flow'), homey('/api/manager/flow/advancedflow')]);
+  const l = [];
+  r.forEach((x, i) => { if(x.status === 'fulfilled') for(const f of Object.values(x.value || {})) if(f?.id) l.push({ id:f.id, name:f.name || '(naamloos)', adv:i }); });
+  if(!l.length) return null;
+  return vhFlows = l.sort((a, b) => a.name.localeCompare(b.name, 'nl', { numeric:true }));
+}
+function vhZoek(inp){
+  const q = inp.value.trim().toLowerCase();
+  document.querySelectorAll('#' + inp.dataset.lijst + ' label').forEach(l => l.hidden = !!q && !l.textContent.toLowerCase().includes(q));
+}
+function vhTel(){
+  for(const [id, el] of [['vhNDev', 'vhNDevN'], ['vhNFlow', 'vhNFlowN']]){
+    const n = document.querySelectorAll('#' + id + ' input:checked').length, t = $(el); if(t) t.textContent = n ? `${n} gekozen` : '';
+  }
+}
+function vhVulFlows(){
+  const box = $('vhNFlow'); if(!box) return;
+  if(!vhFlows){ box.innerHTML = '<div class="vh-sub" style="padding:10px">Flows konden niet geladen worden. Noem ze dan in de toelichting.</div>'; return; }
+  box.innerHTML = vhFlows.map(f => `<label><input type="checkbox" value="${esc(f.id)}" data-n="${esc(f.name)}" onchange="vhTel()"><span>${esc(f.name)}</span><span class="z">${f.adv ? 'advanced · ' : ''}${esc(f.id.slice(0, 8))}</span></label>`).join('');
+}
+function vhOpenNieuw(fase){
+  const D = vhData(), box = $('vhNieuw'); if(!D || !box) return;
+  const devs = Object.values(DEVS).filter(d => d && d.class !== 'button')
+    .sort((a, b) => zoneNaam(a.zone).localeCompare(zoneNaam(b.zone), 'nl') || (a.name || '').localeCompare(b.name || '', 'nl', { numeric:true }));
+  box.innerHTML = `<div class="card vh-nieuw"><div class="card-title">Zelf iets toevoegen</div>
+    <div class="vh-sub">Vul zo veel mogelijk in. Dan kan Claude het op dezelfde manier uitwerken als de andere taken: in het juiste onderdeel, met de betrokken flows en apparaten op ID. Alleen de taak is verplicht.</div>
+    <div class="vh-veld"><label for="vhNF">1. Onderdeel</label><div class="hint">Wanneer moet het gebeuren?</div>
+        <select id="vhNF" style="max-width:420px">${D.fasen.map(f => `<option value="${esc(f.k)}" ${f.k === fase ? 'selected' : ''}>${esc(f.n)}</option>`).join('')}</select></div>
+    <div class="vh-veld"><label for="vhNT">2. Taak</label><div class="hint">Kort: wat moet er gebeuren? Bijvoorbeeld "Lamp carport op bewegingssensor zetten".</div>
+      <input type="text" id="vhNT" maxlength="120"></div>
+    <div class="vh-veld"><label for="vhND">3. Toelichting</label><div class="hint">Hoe werkt het nu, en hoe moet het straks werken? Noem tijden, wie thuis moet zijn en uitzonderingen (nacht, vakantie, gasten), en wat er juist niet mag gebeuren.</div>
+      <textarea id="vhND" maxlength="1000"></textarea></div>
+    <div class="vh-2">
+      <div class="vh-veld"><span class="lb">4a. Apparaten <span class="vh-sub" id="vhNDevN"></span></span><div class="hint">Het oude apparaat en, als het al in Homey staat, het nieuwe.</div>
+        <input type="text" placeholder="Zoek apparaat of ruimte" data-lijst="vhNDev" oninput="vhZoek(this)">
+        <div class="vh-lijst" id="vhNDev">${devs.map(d => `<label><input type="checkbox" value="${esc(d.id)}" onchange="vhTel()"><span>${esc(d.name || '')}</span><span class="z">${esc(zoneNaam(d.zone))}</span></label>`).join('')}</div></div>
+      <div class="vh-veld"><span class="lb">4b. Flows <span class="vh-sub" id="vhNFlowN"></span></span><div class="hint">Welke flows moeten anders gaan werken? Weet je het niet, laat leeg; Claude zoekt het uit.</div>
+        <input type="text" placeholder="Zoek flow" data-lijst="vhNFlow" oninput="vhZoek(this)">
+        <div class="vh-lijst" id="vhNFlow"><div class="vh-sub" style="padding:10px">Flows laden…</div></div></div>
+    </div>
+    <div class="vh-veld"><label for="vhNM">5. Markering apparaten</label><div class="hint">Gaat een gekozen apparaat weg, of krijgt het een andere plek of functie?</div>
+        <select id="vhNM" style="max-width:420px"><option value="">Geen markering</option><option value="rep">Wordt vervangen</option><option value="rev">Functie/plek herzien</option></select></div>
+    <div class="vh-knoppen"><button class="btn primary" data-vh="nieuw-op">Toevoegen</button><button class="btn" data-vh="nieuw-x">Annuleer</button><span class="vh-sub" id="vhNFout" style="color:var(--red)"></span></div></div>`;
+  box.scrollIntoView({ behavior:'smooth', block:'start' });
+  vhLaadFlows().catch(() => null).then(vhVulFlows);
+}
+function vhNieuwOp(D){
+  const t = ($('vhNT')?.value || '').trim();
+  if(!t){ $('vhNFout').textContent = 'Vul in elk geval de taak in.'; $('vhNT')?.focus(); return false; }
+  const dev = [...document.querySelectorAll('#vhNDev input:checked')].map(i => i.value);
+  const fl = [...document.querySelectorAll('#vhNFlow input:checked')];
+  const taak = { k:'e' + Date.now().toString(36), f:$('vhNF').value, t, d:($('vhND')?.value || '').trim(), eigen:{ door:'Roy', t:Date.now() } };
+  if(fl.length){ taak.ids = fl.map(i => i.value.slice(0, 8)).join(' '); taak.fl = fl.map(i => i.value); taak.fn = fl.map(i => i.dataset.n); }
+  if(dev.length) taak.dev = dev;
+  const m = $('vhNM')?.value; if(m) for(const id of dev) D.markeer[id] = m;
+  D.taken.push(taak);
+  return true;
+}
 function verhuisKlik(a, el){
+  if(a === 'nieuw') return vhOpenNieuw(el?.dataset.f || vhData()?.fasen?.[0]?.k);
+  if(a === 'nieuw-x'){ $('vhNieuw').innerHTML = ''; return; }
   const D0 = vhData(); if(!D0) return;
   const D = JSON.parse(JSON.stringify(D0)), k = el?.dataset.k;
   if(a === 'f'){ vhFilter = el.dataset.f; return tekenVerhuis(); }
@@ -8732,6 +8823,12 @@ function verhuisKlik(a, el){
   if(a === 'uit'){ const s = D.st[k] || {}; D.st[k] = { ...s, uit:!s.uit }; return vhBewaar(D); }
   if(a === 'notitie'){ vhBewerk = vhBewerk === k ? null : k; return tekenVerhuis(); }
   if(a === 'notitie-x'){ vhBewerk = null; return tekenVerhuis(); }
+  if(a === 'nieuw-op'){ if(!vhNieuwOp(D)) return; $('vhNieuw').innerHTML = ''; return vhBewaar(D); }
+  if(a === 'del'){
+    if(vhDelKlik !== k){ vhDelKlik = k; clearTimeout(verhuisKlik.d); verhuisKlik.d = setTimeout(() => { vhDelKlik = null; tekenVerhuis(); }, 4000); return tekenVerhuis(); }
+    vhDelKlik = null; const t = D.taken.find(x => x.k === k); if(!t?.eigen) return;
+    D.taken = D.taken.filter(x => x.k !== k); delete D.st[k]; return vhBewaar(D);
+  }
   if(a === 'notitie-op'){ const t = ($('vhNotitie')?.value || '').trim().slice(0, 500); D.st[k] = { ...(D.st[k] || {}), n:t }; vhBewerk = null; return vhBewaar(D); }
   if(a === 'weg'){
     if(!vhWegKlik){ vhWegKlik = true; clearTimeout(verhuisKlik.t); verhuisKlik.t = setTimeout(() => { vhWegKlik = false; tekenVerhuis(); }, 4000); return tekenVerhuis(); }
