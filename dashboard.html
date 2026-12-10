@@ -735,6 +735,23 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .chart svg { width:100%; height:auto; display:block; }
 .chart text { font-family:var(--sans); font-size:11px; fill:var(--text-muted); }
 .chart .grid-l { stroke:var(--border2); stroke-width:1; }
+.chart .vg-l line { stroke:var(--purple, #A78BFA); stroke-width:2; stroke-dasharray:5 4; }
+.chart .vg-l rect { fill:rgba(167,139,250,.18); stroke:rgba(167,139,250,.7); stroke-width:1; }
+.chart .vg-l text { fill:var(--purple, #A78BFA) !important; font-weight:700; font-size:11.5px !important; }
+.vg-kaart { margin-top:14px; }
+.vg-kop { display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+.vg-kop .card-sub { max-width:720px; white-space:normal; overflow:visible; text-overflow:clip; line-height:1.45; }
+.vg-tabel { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+.vg-tabel th { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); text-align:right; padding:6px 10px; }
+.vg-tabel th:first-child, .vg-tabel td:first-child { text-align:left; }
+.vg-tabel td { padding:10px; border-top:1px solid var(--border); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.vg-tabel td b { font-size:16px; } .vg-tabel td small { display:block; font-size:11.5px; color:var(--text-muted); }
+.vg-tabel td.nm { display:flex; align-items:center; gap:10px; font-weight:700; }
+.vg-tabel td.nm i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+.vg-pct { display:inline-block; min-width:64px; padding:3px 8px; border-radius:999px; font-weight:800; font-size:12.5px; text-align:center; }
+.vg-pct.goed { background:var(--green-dim); color:var(--green); } .vg-pct.slecht { background:var(--red-dim); color:var(--red); } .vg-pct.gelijk { background:var(--bg-inset); color:var(--text-muted); }
+.vg-noot { font-size:12px; color:var(--text-muted); margin-top:8px; line-height:1.5; }
+.vg-voortgang { height:6px; border-radius:3px; background:var(--bg-inset); overflow:hidden; margin-top:8px; max-width:320px; } .vg-voortgang i { display:block; height:100%; background:var(--purple, #A78BFA); }
 .chart .nu-l { stroke:var(--text-muted); stroke-width:1; stroke-dasharray:3 3; }
 #flow svg { width:100%; height:auto; display:block; max-height:420px; }
 #flow:has(svg.foto) { border-radius:12px; overflow:hidden; margin-top:6px; }
@@ -1737,6 +1754,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
         <div id="grootverbruikers"></div>
       </div>
     </div>
+    <div class="card vg-kaart" id="vgKaart" hidden></div>
   </section>
 
   <!-- ═══════════ SYSTEEM ═══════════ -->
@@ -2134,7 +2152,8 @@ const CONFIG = {
   apparaten: {
     weer:        'e47563d9-72ca-40a4-a538-517e3ae88429', // KNMI weather
     p1:          '51c4d050-c085-4f94-afd2-9fe91687d94f', // Gas-/Stroomverbruik
-    zon:         '5e6c8155-f7e7-4023-9557-9c25a54cc5c8', // Zonnepanelen
+    zon:         '5e6c8155-f7e7-4023-9557-9c25a54cc5c8', // Zonnepanelen vorig huis (GoodWe) — telt alleen tot de verhuizing
+    zonNieuw:    null,                                    // omvormer nieuw huis (SolarEdge): id invullen zodra gekoppeld
     auto:        '8f3869e3-e8c8-4636-b004-3b43e592cf62', // ID.4 Pro Performance (nieuwe koppeling, nov 2026)
   },
   // Gemiddelde binnentemperatuur en luchtvochtigheid ("Thuis 22,6° | 58%")
@@ -2335,7 +2354,10 @@ const CONFIG = {
       terug:  0.01,         // € per teruggeleverde kWh
       gas:    1.38182,      // € per m³, all-in
     },
-    nietBijGrootverbruikers: [],                           // extra apparaat-id's die je daar niet wilt zien
+    nietBijGrootverbruikers: [],
+    // Verhuizing: vanaf dit moment meet de P1-meter in het nieuwe huis. Grafieken krijgen hier een lijn,
+    // sprongen in de meterstanden (andere meter) tellen niet als verbruik, en de pagina vergelijkt oud en nieuw.
+    verhuizing: { t:'2026-12-10T15:00:00+01:00', label:'Nieuw huis', vergelijkDagen:30 },                           // extra apparaat-id's die je daar niet wilt zien
     // Kleur van "Verbruik nu": groen bij teruglevering, daarna oplopend tot rood
     kleurGrenzen: { geel:700, rood:2000 },                 // tot 700 W geel, 700–2000 W oranje, vanaf 2000 W rood
   },
@@ -2362,9 +2384,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '156';
+const DASHBOARD_VERSIE = '159';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'159', datum:'10-12-2026', punten:[ 'Energie: in de grafieken staat een paarse stippellijn "Nieuw huis" op het moment van de verhuizing; de staven van daarvóór zijn lichter.', 'Nieuw blok Vorig huis ↔ nieuw huis: gemiddeld per dag van het net, teruggeleverd, zonnepanelen, huis totaal en gas, met het verschil in procenten en wat het per maand kost. Na een week is de vergelijking betrouwbaar.', 'De sprong in de meterstanden (andere meter in het nieuwe huis) telt niet meer als verbruik; vandaag stond het gas daardoor op ruim 70 m³.', 'De omvormer van het vorige huis telt vanaf de verhuizing niet meer mee. Zodra de nieuwe omvormer gekoppeld is, komt die ervoor in de plaats.' ] },
   { v:'158', datum:'06-12-2026', punten:[ 'Verhuizing: met + Toevoegen (bovenaan) of + Taak (per onderdeel) zet je zelf een taak op de lijst.', 'Het formulier vraagt wat Claude nodig heeft om het net zo uit te werken als de andere taken: onderdeel, taak, toelichting (hoe het nu werkt en straks moet werken), de betrokken apparaten en flows, en eventueel een markering "wordt vervangen" of "functie/plek herzien".', 'Zelf toegevoegde taken krijgen het label Zelf toegevoegd en kun je weer wissen (twee keer tikken).' ] },
   { v:'157', datum:'06-12-2026', punten:[ 'Nieuwe pagina Verhuizing (menu links, onder Systeem): de checklist voor de verhuizing met totaalpercentage, een balk per onderdeel en de getekende afbeelding van het nieuwe huis.', 'Taken afvinken met één tik, met een notitie per taak. Alles wordt bewaard in de Homey-variabele "Verhuizing (dashboard)", zodat het op elk scherm hetzelfde is en Claude ook vinkjes kan zetten.', 'Apparaten komen live uit Homey, per verdieping: vink af als een apparaat in het nieuwe huis werkt. Wat niet mee hoeft te tellen haal je weg met ×.', 'Staat alles op 100%, dan vraagt de pagina of hij uit het menu mag.' ] },
   { v:'156', datum:'01-12-2026', punten:[ 'Het bitcoinlabel bovenaan het hoofddashboard is weggehaald. De pagina Beleggingen zelf werkt zoals voorheen.' ] },
@@ -2890,7 +2913,7 @@ function tekenLinks(){
     '';   // Lampen staat nu als overzicht in de rechterkolom
 
   // Energie: verbruik en opwek in één kaart
-  const p1 = dev(CONFIG.apparaten.p1), zon = dev(CONFIG.apparaten.zon);
+  const p1 = dev(CONFIG.apparaten.p1), zon = dev(zonId());
   const net = cap(p1,'measure_power');                                       // + afname, − teruglevering
   const opwek = zonVermogen().w;                                              // 's nachts 0, ook als de app een oude waarde vasthoudt
   const verbruik = typeof net === 'number' ? Math.max(0, net + opwek) : null;
@@ -4432,11 +4455,30 @@ function stand(r, t){
   let v = null; for(const p of r){ if(p.t <= t) v = p.v; else { if(v == null) v = p.v; break; } }
   return v;
 }
-const deltaIn = (r, t0, t1) => { const a = stand(r, t0), b = stand(r, Math.min(t1, Date.now())); return a != null && b != null ? Math.max(0, b - a) : null; };
+/* Verbruik tussen t0 en t1 als som van de stapjes tussen opeenvolgende metingen. Een stap die negatief is of
+   onmogelijk groot (andere meter na de verhuizing, meterwissel, resetten) telt niet mee. maxPerUur per soort meter. */
+const E_MAX_PER_UUR = { kWh:20, gas:5 };
+function deltaIn(r, t0, t1, maxPerUur = E_MAX_PER_UUR.kWh){
+  if(!r?.length) return null;
+  const eind = Math.min(t1, Date.now());
+  let i0 = -1; for(let i = 0; i < r.length; i++){ if(r[i].t <= t0) i0 = i; else break; }
+  let som = 0, vorige = i0 >= 0 ? r[i0] : null, gezien = !!vorige;
+  for(let i = i0 + 1; i < r.length && r[i].t <= eind; i++){
+    const p = r[i];
+    if(vorige){ const d = p.v - vorige.v, uren = Math.max(.25, (p.t - vorige.t) / 36e5); if(d > 0 && d <= maxPerUur * uren) som += d; }
+    vorige = p; gezien = true;
+  }
+  return gezien ? som : null;
+}
+const somStappen = (r, maxPerUur) => r?.length > 1 ? deltaIn(r, r[0].t, r[r.length - 1].t + 1, maxPerUur) : null;
+/* Verhuizing */
+const VH = CONFIG.energie.verhuizing, VH_T = VH ? Date.parse(VH.t) : null;
+const naVerhuizing = (t = Date.now()) => VH_T != null && t >= VH_T;
+const zonId = () => naVerhuizing() ? CONFIG.apparaten.zonNieuw : CONFIG.apparaten.zon;   // na de verhuizing telt de oude omvormer niet meer
 /* Opbrengstmeter van de omvormer geeft soms losse nul-/tussenwaarden; alleen oplopende standen gebruiken */
 const schoonTeller = r => { let m = -Infinity; return (r || []).filter(p => { if(p.v >= m * .995 && p.v > 0){ m = Math.max(m, p.v); return true; } return false; }); };
-function ePerDag(r){                                        // verbruik per vak (dag of maand) uit een tellerstand
-  return eVakken().map(([a, b]) => a > Date.now() ? null : deltaIn(r, a, b));
+function ePerDag(r, maxPerUur){                             // verbruik per vak (dag of maand) uit een tellerstand
+  return eVakken().map(([a, b]) => a > Date.now() ? null : deltaIn(r, a, b, maxPerUur));
 }
 const kWh = n => typeof n === 'number' ? nl(n, Math.abs(n) < 10 ? 2 : Math.abs(n) >= 1000 ? 0 : 1) : '–';
 const euro = n => typeof n === 'number' ? '€ ' + nl(n, 2) : '';
@@ -4488,7 +4530,7 @@ async function laadEnergie(forceer){
   energieGeladen = Date.now();
   if(DEMO()){ REEKS = eVandaag() ? demoReeksen() : demoHistorie(); $('eStand').className = 'pill'; $('eStand').lastElementChild.textContent = eVandaag() ? 'Live' : 'Insights'; tekenEnergie(); return; }
   if(!eVandaag()) return laadEnergieHist();
-  const P1 = CONFIG.apparaten.p1, ZON = CONFIG.apparaten.zon;
+  const P1 = CONFIG.apparaten.p1, ZON = zonId();
   const vraag = [[P1,'measure_power','p1'],[ZON,'measure_power','zon'],[P1,'meter_gas','gas'],
                  [P1,'meter_power.consumed','imp'],[P1,'meter_power.returned','exp']];
   // measure_power wordt door sommige apps niet (meer) in Insights gelogd (alleen null-waarden).
@@ -4503,7 +4545,7 @@ async function laadEnergie(forceer){
     if(fout) throw fout;
     return [];
   };
-  const res = await Promise.allSettled(vraag.map(([d,c,k]) => ALTERNATIEF[k] ? eerstMetData(d, ALTERNATIEF[k]) : insight(d, c)));
+  const res = await Promise.allSettled(vraag.map(([d,c,k]) => !d ? Promise.resolve([]) : ALTERNATIEF[k] ? eerstMetData(d, ALTERNATIEF[k]) : insight(d, c)));
   res.forEach((r, i) => { if(r.status === 'fulfilled') REEKS[vraag[i][2]] = r.value; });
   const fout = res.find(r => r.status === 'rejected');
   $('eStand').className = 'pill ' + (fout ? 'fout' : '');
@@ -4518,15 +4560,22 @@ async function laadEnergieHist(){
   const sleutel = ePer.soort + ePer.off, [t0, t1] = eBereik(), res = eResolutie();
   eHistSleutel = sleutel;
   $('eStand').className = 'pill'; $('eStand').lastElementChild.textContent = 'Laden…';
-  const P1 = CONFIG.apparaten.p1, ZON = CONFIG.apparaten.zon;
+  const P1 = CONFIG.apparaten.p1, ZON = CONFIG.apparaten.zon, ZN = CONFIG.apparaten.zonNieuw;
   const vraag = [[P1,['meter_power.consumed'],'imp'],[P1,['meter_power.returned'],'exp'],[P1,['meter_gas'],'gas'],[ZON,['meter_power'],'zonM']];
+  if(ZN) vraag.push([ZN,['meter_power'],'zonMn']);
   if(ePer.soort === 'dag') vraag.push([P1,['energy_power','measure_power'],'p1'], [ZON,['measure_solar_power','energy_power','measure_power'],'zon']);
+  if(ePer.soort === 'dag' && ZN) vraag.push([ZN,['measure_solar_power','energy_power','measure_power'],'zonN']);
   const eerst = async (d, caps) => { let fout; for(const c of caps){ try { const r = await insight(d, c, res); if(r.length) return r; } catch(e){ fout = e; } } if(fout) throw fout; return []; };
   const res2 = await Promise.allSettled(vraag.map(([d, c]) => eerst(d, c)));
   if(eHistSleutel !== sleutel) return;                     // intussen een andere periode gekozen
-  const marge = 6 * 36e5, nieuw = { p1:[], zon:[], gas:[], imp:[], exp:[], zonM:[] };
+  const marge = 6 * 36e5, nieuw = { p1:[], zon:[], gas:[], imp:[], exp:[], zonM:[], zonMn:[], zonN:[] };
   res2.forEach((r, i) => { if(r.status === 'fulfilled') nieuw[vraag[i][2]] = r.value.filter(p => p.t >= t0 - marge && p.t <= t1 + marge); });
   nieuw.zonM = schoonTeller(nieuw.zonM);
+  if(VH_T != null){                                        // oude omvormer alleen tot de verhuizing, nieuwe erna
+    nieuw.zonM = nieuw.zonM.filter(p => p.t <= VH_T);
+    nieuw.zon = nieuw.zon.filter(p => p.t < VH_T).concat(nieuw.zonN.filter(p => p.t >= VH_T));
+    nieuw.zonMn = schoonTeller(nieuw.zonMn).filter(p => p.t >= VH_T);
+  }
   ['p1','zon'].forEach(k => nieuw[k] = nieuw[k].filter(p => p.t >= t0 && p.t <= t1));
   REEKS = nieuw;
   const fout = res2.find(r => r.status === 'rejected');
@@ -4551,18 +4600,20 @@ function tekenEPer(){
 function totalen(){
   if(!eVandaag()){                                         // gekozen dag of week: alles uit de tellerstanden in Insights
     const [t0, t1] = eBereik();
-    const imp = deltaIn(REEKS.imp, t0, t1), exp = deltaIn(REEKS.exp, t0, t1), gas = deltaIn(REEKS.gas, t0, t1);
-    const zon = deltaIn(REEKS.zonM, t0, t1);
+    const imp = deltaIn(REEKS.imp, t0, t1), exp = deltaIn(REEKS.exp, t0, t1), gas = deltaIn(REEKS.gas, t0, t1, E_MAX_PER_UUR.gas);
+    const zo = deltaIn(REEKS.zonM, t0, t1), zn = deltaIn(REEKS.zonMn, t0, t1), zon = zo == null && zn == null ? null : (zo || 0) + (zn || 0);
     const netto = imp != null && exp != null ? imp - exp : null;
     const huis = netto != null && zon != null ? netto + zon : null;
     const zelf = zon != null && exp != null ? Math.max(0, zon - exp) : null;
     return { imp, exp, zon, gas, netto, huis, zelf };
   }
-  const P1 = dev(CONFIG.apparaten.p1), ZON = dev(CONFIG.apparaten.zon);
-  const imp = verschil(REEKS.imp), exp = verschil(REEKS.exp);
-  const zon = cap(ZON,'measure_generation_today') ?? verschil(REEKS.zon);
-  const gas = cap(P1,'meter_gas.daily') ?? verschil(REEKS.gas);
-  const netto = imp != null && exp != null ? imp - exp : cap(P1,'meter_power.daily');
+  const P1 = dev(CONFIG.apparaten.p1), ZON = dev(zonId());
+  // vandaag: stapjes optellen (een sprong door een andere meter telt niet); dagwaarden van de meter alleen als ze kloppen
+  const redelijk = (v, max) => typeof v === 'number' && v >= 0 && v <= max ? v : null;
+  const imp = somStappen(REEKS.imp), exp = somStappen(REEKS.exp);
+  const zon = ZON ? (redelijk(cap(ZON,'measure_generation_today'), 150) ?? verschil(REEKS.zon)) : (naVerhuizing() ? null : verschil(REEKS.zon));
+  const gas = naVerhuizing(dagBereik()[0] + 1) || !redelijk(cap(P1,'meter_gas.daily'), 30) ? (somStappen(REEKS.gas, E_MAX_PER_UUR.gas) ?? redelijk(cap(P1,'meter_gas.daily'), 30)) : cap(P1,'meter_gas.daily');
+  const netto = imp != null && exp != null ? imp - exp : redelijk(cap(P1,'meter_power.daily'), 200);
   const huis = imp != null && exp != null && typeof zon === 'number' ? imp - exp + zon : null;
   const zelf = typeof zon === 'number' && exp != null ? Math.max(0, zon - exp) : null;
   return { imp, exp, zon, gas, netto, huis, zelf };
@@ -4598,7 +4649,7 @@ function tekenEnergie(){
     <div><b>${kWh(T.zelf)}</b> kWh<small>Zelf gebruikt${T.zelf != null ? ' · ' + euro(eStroomEur(T.zelf)) + ' bespaard' : ''}</small></div>`;
   $('zonKost').textContent = zonWaarde != null ? euro(zonWaarde) : '';
   $('zonKost').title = zonWaarde != null ? `${kWh(T.zelf)} kWh zelf gebruikt × € ${nl(TR.stroom, 5)} + ${kWh(T.exp)} kWh terug × € ${nl(TR.terug, 2)}` : '';
-  $('zonChart').innerHTML = ePer.soort !== 'dag' ? periodeStaaf(ePerDag(REEKS.zonM), { kleur:'var(--amber)', eenheid:'kWh' })
+  $('zonChart').innerHTML = ePer.soort !== 'dag' ? periodeStaaf(ePerDag(REEKS.zonM).map((v, i) => { const n = ePerDag(REEKS.zonMn)[i]; return v == null && n == null ? null : (v || 0) + (n || 0); }), { kleur:'var(--amber)', eenheid:'kWh' })
     : lijnGrafiek(zonReeks(REEKS.zon), { pos:'var(--amber)', neg:'var(--amber)' });
 
   // Gas
@@ -4609,11 +4660,72 @@ function tekenEnergie(){
   const verlopen = TR.contractEinde && Date.now() > Date.parse(TR.contractEinde + 'T00:00:00');
   $('tariefWaarschuwing').hidden = !verlopen;
   if(verlopen) $('tariefWaarschuwing').innerHTML = `${ic('klok')}<span>Het contract bij ${esc(TR.leverancier)} is afgelopen. Pas de tarieven aan in het dashboard én in de HomeWizard-app; de bedragen kloppen nu mogelijk niet.</span>`;
-  $('gasChart').innerHTML = ePer.soort !== 'dag' ? periodeStaaf(ePerDag(REEKS.gas), { kleur:'var(--red)', eenheid:'m³' })
+  $('gasChart').innerHTML = ePer.soort !== 'dag' ? periodeStaaf(ePerDag(REEKS.gas, E_MAX_PER_UUR.gas), { kleur:'var(--red)', eenheid:'m³' })
     : staafGrafiek(perUur(REEKS.gas), { kleur:'var(--red)', eenheid:'m³' });
   tekenEPer();
-
+  tekenVerhuisVergelijking();
   tekenEnergieLive();
+}
+
+/* Vorig huis ↔ nieuw huis: gemiddeld per dag in de N dagen vóór de verhuizing tegenover de dagen sinds de verhuizing */
+let vgData = null, vgGeladen = 0;
+function vgResolutie(t){                                    // Insights-resolutie die het tijdstip t nog bevat
+  const nu = new Date(), d = new Date(t);
+  if(Date.now() - t < 30.5 * 864e5) return 'last31Days';
+  if(d.getFullYear() === nu.getFullYear()) return 'thisYear';
+  return d.getFullYear() === nu.getFullYear() - 1 ? 'last2Years' : null;
+}
+async function laadVerhuisVergelijking(){
+  if(VH_T == null || Date.now() - vgGeladen < 30 * 60000) return;
+  vgGeladen = Date.now();
+  if(DEMO()){ vgData = vgDemo(); return tekenVerhuisVergelijking(); }
+  const start = VH_T - VH.vergelijkDagen * 864e5, res = vgResolutie(start); if(!res) return;
+  const P1 = CONFIG.apparaten.p1, ZN = CONFIG.apparaten.zonNieuw;
+  const vraag = [[P1,'meter_power.consumed'],[P1,'meter_power.returned'],[P1,'meter_gas'],[CONFIG.apparaten.zon,'meter_power'],[ZN,'meter_power']];
+  const r = await Promise.allSettled(vraag.map(([d, c]) => d ? insight(d, c, res) : Promise.resolve(null)));
+  const v = i => r[i].status === 'fulfilled' ? r[i].value : null;
+  const oud = (rr, max) => rr ? deltaIn(rr, start, VH_T, max) : null, nw = (rr, max) => rr ? deltaIn(rr, VH_T, Date.now(), max) : null;
+  vgData = { start, oudDagen:VH.vergelijkDagen, nieuwDagen:(Date.now() - VH_T) / 864e5,
+    oud:{ imp:oud(v(0)), exp:oud(v(1)), gas:oud(v(2), E_MAX_PER_UUR.gas), zon:oud(schoonTeller(v(3) || [])) },
+    nieuw:{ imp:nw(v(0)), exp:nw(v(1)), gas:nw(v(2), E_MAX_PER_UUR.gas), zon:ZN ? nw(schoonTeller(v(4) || [])) : null } };
+  tekenVerhuisVergelijking();
+}
+function vgDemo(){
+  const nd = Math.max(.6, (Date.now() - VH_T) / 864e5);
+  return { start:VH_T - 30 * 864e5, oudDagen:30, nieuwDagen:nd,
+    oud:{ imp:30 * 9.8, exp:30 * 1.6, gas:30 * 4.9, zon:30 * 2.3 }, nieuw:{ imp:nd * 8.6, exp:nd * .9, gas:nd * 3.7, zon:CONFIG.apparaten.zonNieuw ? nd * 2.6 : null } };
+}
+function tekenVerhuisVergelijking(){
+  const el = $('vgKaart'); if(!el) return;
+  if(VH_T == null){ el.hidden = true; return; }
+  el.hidden = false;
+  if(!vgData){ el.innerHTML = `<div class="card-title">Vorig huis ↔ nieuw huis</div><p class="vg-noot">Gegevens laden…</p>`; laadVerhuisVergelijking(); return; }
+  const D = vgData, TR = CONFIG.energie.tarieven, nd = D.nieuwDagen, genoeg = nd >= 7;
+  const perDag = (x, n) => typeof x === 'number' && n > 0 ? x / n : null;
+  const huis = o => o.imp != null && o.exp != null && o.zon != null ? o.imp - o.exp + o.zon : null;
+  const rij = (naam, kleur, k, eenh, beter, eur) => {
+    const o = perDag(k === 'huis' ? huis(D.oud) : D.oud[k], D.oudDagen), n = perDag(k === 'huis' ? huis(D.nieuw) : D.nieuw[k], nd);
+    const pct = o > 0 && n != null ? (n - o) / o * 100 : null;
+    const kl = pct == null || Math.abs(pct) < 3 ? 'gelijk' : (pct < 0) === (beter === 'lager') ? 'goed' : 'slecht';
+    const mnd = (x) => { if(x == null || !eur) return ''; const e = eur(x) * 30.4; return (e < 0 ? '+ ' + euro(-e) : euro(e)) + ' p/mnd'; };
+    return `<tr><td class="nm"><i style="background:${kleur}"></i>${naam}</td>
+      <td><b>${o != null ? nl(o, o < 10 ? 1 : 0) : '–'}</b> ${eenh}<small>${mnd(o)}</small></td>
+      <td><b>${n != null ? nl(n, n < 10 ? 1 : 0) : '–'}</b> ${eenh}<small>${n != null ? mnd(n) : k === 'zon' && !CONFIG.apparaten.zonNieuw ? 'omvormer nog niet gekoppeld' : ''}</small></td>
+      <td>${pct != null ? `<span class="vg-pct ${kl}">${pct > 0 ? '+' : ''}${nl(pct, 0)}%</span>` : ''}</td></tr>`;
+  };
+  const vanaf = new Date(VH_T).toLocaleDateString('nl-NL', { day:'numeric', month:'long' });
+  const dagen = nd < 1 ? `${Math.max(1, Math.round(nd * 24))} uur` : `${nl(nd, 0)} ${Math.round(nd) === 1 ? 'dag' : 'dagen'}`;
+  el.innerHTML = `<div class="vg-kop"><div class="grow"><div class="card-title">Vorig huis ↔ nieuw huis</div>
+      <div class="card-sub">Gemiddeld per dag: de ${D.oudDagen} dagen vóór de verhuizing tegenover de tijd sinds ${vanaf} (${dagen}).
+      ${genoeg ? '' : ` Na een week is de vergelijking betrouwbaar.`}</div>
+      ${genoeg ? '' : `<div class="vg-voortgang"><i style="width:${Math.min(100, nd / 7 * 100).toFixed(0)}%"></i></div>`}</div></div>
+    <table class="vg-tabel"><tr><th>Per dag</th><th>Vorig huis</th><th>Nieuw huis</th><th>Verschil</th></tr>
+      ${rij('Van het net', 'var(--blue)', 'imp', 'kWh', 'lager', x => x * TR.stroom)}
+      ${rij('Teruggeleverd', 'var(--green)', 'exp', 'kWh', 'hoger', x => -x * TR.terug)}
+      ${rij('Zonnepanelen', 'var(--amber)', 'zon', 'kWh', 'hoger', null)}
+      ${rij('Huis totaal', 'var(--text-primary)', 'huis', 'kWh', 'lager', null)}
+      ${rij('Gas', 'var(--red)', 'gas', 'm³', 'lager', x => x * TR.gas)}</table>
+    <p class="vg-noot">Let op: het seizoen telt mee (december verbruikt meer gas dan november), en in de eerste dagen ook verhuisdrukte. Bedragen met de huidige tarieven van ${esc(TR.leverancier)}.</p>`;
 }
 
 /* Live: stroomdiagram en grootverbruikers (bij elke verversing) */
@@ -4635,7 +4747,7 @@ function spiegelHuis(){
 }
 function tekenEnergieLive(){
   if(!$('flow')) return;
-  const P1 = dev(CONFIG.apparaten.p1), ZON = dev(CONFIG.apparaten.zon), AUTO = dev(CONFIG.apparaten.auto);
+  const P1 = dev(CONFIG.apparaten.p1), ZON = dev(zonId()), AUTO = dev(CONFIG.apparaten.auto);
   const net = cap(P1,'measure_power') ?? 0;                                  // + afname, − teruglevering
   const ZV = zonVermogen(), zon = ZV.w;                                         // 's nachts 0 (omvormer in rust)
   const huis = Math.max(0, net + zon);
@@ -5063,7 +5175,7 @@ const PANELEN = '772,143 948,140 1020,211 840,216';                  // jullie z
    geen nieuwe meting → 0 W ("in rust"). */
 const ZON_OUD_MS = 20 * 60000;
 function zonVermogen(){
-  const Z = dev(CONFIG.apparaten.zon); if(!Z) return { w:0, rust:false };
+  const Z = dev(zonId()); if(!Z) return { w:0, rust:false };
   const c = heeft(Z,'measure_power') ? 'measure_power' : 'measure_solar_power';
   const w = Math.max(0, cap(Z, c) ?? 0);
   const t = Date.parse(Z.capabilitiesObj?.[c]?.lastUpdated || '');
@@ -5405,6 +5517,7 @@ function lijnGrafiek(pts, { pos, neg }){
     <path d="${lijn(v => Math.max(0, v))}" fill="none" stroke="${pos}" stroke-width="1.8" stroke-linejoin="round"/>
     ${min < 0 ? `<path d="${lijn(v => Math.min(0, v))}" fill="none" stroke="${neg}" stroke-width="1.8" stroke-linejoin="round"/>` : ''}
     ${nu > 0 ? `<line class="nu-l" x1="${nu}" x2="${nu}" y1="${Tp}" y2="${H - B}"/>` : ''}
+    ${VH_T != null && VH_T >= t0 && VH_T < t1 ? eVerhuisLijn(x(VH_T), Tp, H - B, W) : ''}
     ${asLabels(W, H, x)}
   </svg>`;
 }
@@ -5419,22 +5532,32 @@ function periodeStaaf(op, { kleur, eenheid, neer, kleurNeer }){
   const nu = vak.findIndex(([a, b]) => Date.now() >= a && Date.now() < b), metWaarde = N <= 12;
   const toonLabel = i => N <= 12 || i === 0 || (i + 1) % 5 === 0 || i === N - 1;
   const lab = v => nl(v, v < 10 ? 1 : 0);
+  const iv = VH_T != null ? vak.findIndex(([a, b]) => VH_T >= a && VH_T < b) : -1;   // vak waarin de verhuizing valt
+  const xv = iv >= 0 ? L + (iv + (VH_T - vak[iv][0]) / (vak[iv][1] - vak[iv][0])) * bw : null;
+  const voor = i => VH_T != null && vak[i][1] <= VH_T && (iv >= 0 || vak[N - 1][1] > VH_T);      // vak helemaal vóór de verhuizing
   return `<svg viewBox="0 0 ${W} ${H}">
     <line class="grid-l" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>
     <text x="${L - 6}" y="${y(max) + 4}" text-anchor="end">${lab(max)} ${eenheid}</text>
+    ${xv != null ? eVerhuisLijn(xv, Tp, H - B, W) : ''}
     ${min > 0 ? `<text x="${L - 6}" y="${y(-min) + 4}" text-anchor="end">−${lab(min)}</text>` : ''}
-    ${op.map((v, i) => { const x = L + i * bw + bw * .18, w = bw * .64;
-      let o = typeof v === 'number' && v > 0 ? `<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${w.toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}" rx="${N > 12 ? 1.5 : 3}" fill="${kleur}"/>
+    ${op.map((v, i) => { const x = L + i * bw + bw * .18, w = bw * .64, op_ = voor(i) ? ' opacity=".4"' : '';
+      let o = typeof v === 'number' && v > 0 ? `<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${w.toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}" rx="${N > 12 ? 1.5 : 3}" fill="${kleur}"${op_}/>
         ${metWaarde ? `<text x="${(x + w / 2).toFixed(1)}" y="${(y(v) - 4).toFixed(1)}" text-anchor="middle">${lab(v)}</text>` : ''}` : '';
-      const d = neer?.[i]; if(typeof d === 'number' && d > 0) o += `<rect x="${x.toFixed(1)}" y="${y(0).toFixed(1)}" width="${w.toFixed(1)}" height="${(y(-d) - y(0)).toFixed(1)}" rx="3" fill="${kleurNeer}"/>`;
+      const d = neer?.[i]; if(typeof d === 'number' && d > 0) o += `<rect x="${x.toFixed(1)}" y="${y(0).toFixed(1)}" width="${w.toFixed(1)}" height="${(y(-d) - y(0)).toFixed(1)}" rx="3" fill="${kleurNeer}"${op_}/>`;
       return o + (toonLabel(i) ? `<text x="${(x + w / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" style="${i === nu ? 'font-weight:700;fill:var(--text-primary)' : ''}">${vak[i][2]}</text>` : ''); }).join('')}
   </svg>`;
+}
+function eVerhuisLijn(x, y0, y1, W){                       // stippellijn + label "Nieuw huis" op het verhuismoment
+  const links = x > W - 110, lx = links ? x - 6 : x + 6;
+  return `<g class="vg-l"><line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y0 - 6}" y2="${y1}"/>
+    <rect x="${(links ? lx - 92 : lx).toFixed(1)}" y="${y0 - 6}" width="92" height="20" rx="10"/>
+    <text x="${(links ? lx - 46 : lx + 46).toFixed(1)}" y="${y0 + 8}" text-anchor="middle">${esc(VH.label)} →</text></g>`;
 }
 function perUur(pts){   // tellerstand → verbruik per uur
   const [t0] = dagBereik(), uren = Array(24).fill(0);
   for(let i = 1; i < pts.length; i++){
     const d = pts[i].v - pts[i-1].v, u = Math.floor((pts[i].t - 1 - t0) / 36e5);
-    if(d > 0 && u >= 0 && u < 24) uren[u] += d;
+    if(d > 0 && d <= E_MAX_PER_UUR.gas * Math.max(.25, (pts[i].t - pts[i-1].t) / 36e5) && u >= 0 && u < 24) uren[u] += d;
   }
   return uren;
 }
@@ -5453,6 +5576,7 @@ function staafGrafiek(uren, { kleur, eenheid }){
     <text x="${L - 6}" y="${y(0) + 4}" text-anchor="end">0 ${eenheid}</text>
     ${uren.map((v, i) => v > 0 ? `<rect x="${(L + i * bw + bw * .2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${(bw * .6).toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}" rx="2" fill="${kleur}"/>` : '').join('')}
     ${Date.now() < t1 ? `<line class="nu-l" x1="${x(Date.now())}" x2="${x(Date.now())}" y1="${Tp}" y2="${H - B}"/>` : ''}
+    ${VH_T != null && VH_T >= t0 && VH_T < t1 ? eVerhuisLijn(x(VH_T), Tp, H - B, W) : ''}
     ${asLabels(W, H, x)}
   </svg>`;
 }
