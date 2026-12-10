@@ -2357,7 +2357,8 @@ const CONFIG = {
     nietBijGrootverbruikers: [],
     // Verhuizing: vanaf dit moment meet de P1-meter in het nieuwe huis. Grafieken krijgen hier een lijn,
     // sprongen in de meterstanden (andere meter) tellen niet als verbruik, en de pagina vergelijkt oud en nieuw.
-    verhuizing: { t:'2026-12-10T15:00:00+01:00', label:'Nieuw huis', vergelijkDagen:30 },                           // extra apparaat-id's die je daar niet wilt zien
+    // oudTot = P1-meter uit het vorige huis gehaald; t = P1-meter meet weer in het nieuwe huis (daartussen geen gegevens)
+    verhuizing: { oudTot:'2026-12-10T15:00:00+01:00', t:'2026-12-10T18:45:00+01:00', label:'Nieuw huis', vergelijkDagen:30 },                           // extra apparaat-id's die je daar niet wilt zien
     // Kleur van "Verbruik nu": groen bij teruglevering, daarna oplopend tot rood
     kleurGrenzen: { geel:700, rood:2000 },                 // tot 700 W geel, 700–2000 W oranje, vanaf 2000 W rood
   },
@@ -4472,8 +4473,8 @@ function deltaIn(r, t0, t1, maxPerUur = E_MAX_PER_UUR.kWh){
 }
 const somStappen = (r, maxPerUur) => r?.length > 1 ? deltaIn(r, r[0].t, r[r.length - 1].t + 1, maxPerUur) : null;
 /* Verhuizing */
-const VH = CONFIG.energie.verhuizing, VH_T = VH ? Date.parse(VH.t) : null;
-const naVerhuizing = (t = Date.now()) => VH_T != null && t >= VH_T;
+const VH = CONFIG.energie.verhuizing, VH_T = VH ? Date.parse(VH.t) : null, VH_OUD = VH ? Date.parse(VH.oudTot || VH.t) : null;
+const naVerhuizing = (t = Date.now()) => VH_OUD != null && t >= VH_OUD;          // vanaf het moment dat de meter uit het oude huis ging
 const zonId = () => naVerhuizing() ? CONFIG.apparaten.zonNieuw : CONFIG.apparaten.zon;   // na de verhuizing telt de oude omvormer niet meer
 /* Opbrengstmeter van de omvormer geeft soms losse nul-/tussenwaarden; alleen oplopende standen gebruiken */
 const schoonTeller = r => { let m = -Infinity; return (r || []).filter(p => { if(p.v >= m * .995 && p.v > 0){ m = Math.max(m, p.v); return true; } return false; }); };
@@ -4572,8 +4573,8 @@ async function laadEnergieHist(){
   res2.forEach((r, i) => { if(r.status === 'fulfilled') nieuw[vraag[i][2]] = r.value.filter(p => p.t >= t0 - marge && p.t <= t1 + marge); });
   nieuw.zonM = schoonTeller(nieuw.zonM);
   if(VH_T != null){                                        // oude omvormer alleen tot de verhuizing, nieuwe erna
-    nieuw.zonM = nieuw.zonM.filter(p => p.t <= VH_T);
-    nieuw.zon = nieuw.zon.filter(p => p.t < VH_T).concat(nieuw.zonN.filter(p => p.t >= VH_T));
+    nieuw.zonM = nieuw.zonM.filter(p => p.t <= VH_OUD);
+    nieuw.zon = nieuw.zon.filter(p => p.t < VH_OUD).concat(nieuw.zonN.filter(p => p.t >= VH_T));
     nieuw.zonMn = schoonTeller(nieuw.zonMn).filter(p => p.t >= VH_T);
   }
   ['p1','zon'].forEach(k => nieuw[k] = nieuw[k].filter(p => p.t >= t0 && p.t <= t1));
@@ -4679,12 +4680,12 @@ async function laadVerhuisVergelijking(){
   if(VH_T == null || Date.now() - vgGeladen < 30 * 60000) return;
   vgGeladen = Date.now();
   if(DEMO()){ vgData = vgDemo(); return tekenVerhuisVergelijking(); }
-  const start = VH_T - VH.vergelijkDagen * 864e5, res = vgResolutie(start); if(!res) return;
+  const start = VH_OUD - VH.vergelijkDagen * 864e5, res = vgResolutie(start); if(!res) return;
   const P1 = CONFIG.apparaten.p1, ZN = CONFIG.apparaten.zonNieuw;
   const vraag = [[P1,'meter_power.consumed'],[P1,'meter_power.returned'],[P1,'meter_gas'],[CONFIG.apparaten.zon,'meter_power'],[ZN,'meter_power']];
   const r = await Promise.allSettled(vraag.map(([d, c]) => d ? insight(d, c, res) : Promise.resolve(null)));
   const v = i => r[i].status === 'fulfilled' ? r[i].value : null;
-  const oud = (rr, max) => rr ? deltaIn(rr, start, VH_T, max) : null, nw = (rr, max) => rr ? deltaIn(rr, VH_T, Date.now(), max) : null;
+  const oud = (rr, max) => rr ? deltaIn(rr, start, VH_OUD, max) : null, nw = (rr, max) => rr ? deltaIn(rr, VH_T, Date.now(), max) : null;
   vgData = { start, oudDagen:VH.vergelijkDagen, nieuwDagen:(Date.now() - VH_T) / 864e5,
     oud:{ imp:oud(v(0)), exp:oud(v(1)), gas:oud(v(2), E_MAX_PER_UUR.gas), zon:oud(schoonTeller(v(3) || [])) },
     nieuw:{ imp:nw(v(0)), exp:nw(v(1)), gas:nw(v(2), E_MAX_PER_UUR.gas), zon:ZN ? nw(schoonTeller(v(4) || [])) : null } };
@@ -4692,7 +4693,7 @@ async function laadVerhuisVergelijking(){
 }
 function vgDemo(){
   const nd = Math.max(.6, (Date.now() - VH_T) / 864e5);
-  return { start:VH_T - 30 * 864e5, oudDagen:30, nieuwDagen:nd,
+  return { start:VH_OUD - 30 * 864e5, oudDagen:30, nieuwDagen:nd,
     oud:{ imp:30 * 9.8, exp:30 * 1.6, gas:30 * 4.9, zon:30 * 2.3 }, nieuw:{ imp:nd * 8.6, exp:nd * .9, gas:nd * 3.7, zon:CONFIG.apparaten.zonNieuw ? nd * 2.6 : null } };
 }
 function tekenVerhuisVergelijking(){
@@ -4713,10 +4714,10 @@ function tekenVerhuisVergelijking(){
       <td><b>${n != null ? nl(n, n < 10 ? 1 : 0) : '–'}</b> ${eenh}<small>${n != null ? mnd(n) : k === 'zon' && !CONFIG.apparaten.zonNieuw ? 'omvormer nog niet gekoppeld' : ''}</small></td>
       <td>${pct != null ? `<span class="vg-pct ${kl}">${pct > 0 ? '+' : ''}${nl(pct, 0)}%</span>` : ''}</td></tr>`;
   };
-  const vanaf = new Date(VH_T).toLocaleDateString('nl-NL', { day:'numeric', month:'long' });
+  const vanaf = new Date(VH_T).toLocaleString('nl-NL', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' });
   const dagen = nd < 1 ? `${Math.max(1, Math.round(nd * 24))} uur` : `${nl(nd, 0)} ${Math.round(nd) === 1 ? 'dag' : 'dagen'}`;
   el.innerHTML = `<div class="vg-kop"><div class="grow"><div class="card-title">Vorig huis ↔ nieuw huis</div>
-      <div class="card-sub">Gemiddeld per dag: de ${D.oudDagen} dagen vóór de verhuizing tegenover de tijd sinds ${vanaf} (${dagen}).
+      <div class="card-sub">Gemiddeld per dag: de ${D.oudDagen} dagen vóór de verhuizing tegenover de tijd sinds ${vanaf} (${dagen}). Tussen het loskoppelen in het oude huis en het aansluiten in het nieuwe huis zijn er geen meetgegevens.
       ${genoeg ? '' : ` Na een week is de vergelijking betrouwbaar.`}</div>
       ${genoeg ? '' : `<div class="vg-voortgang"><i style="width:${Math.min(100, nd / 7 * 100).toFixed(0)}%"></i></div>`}</div></div>
     <table class="vg-tabel"><tr><th>Per dag</th><th>Vorig huis</th><th>Nieuw huis</th><th>Verschil</th></tr>
