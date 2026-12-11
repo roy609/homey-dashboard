@@ -2338,8 +2338,7 @@ const CONFIG = {
               { id:'2e249d2d-28fa-495a-97da-501969c01642', naam:'🎵 Muziek' } ] },    // Kerstradio
   // RDW: apparaat van de app RDW (APK, verzekering, terugroepactie) en de variabele die onthoudt wat is afgevinkt
   // Notion: taken met een deadline die geweest is (HomeyScript "Notion Taken" vult deze variabele elk half uur)
-  notion: { var:'7adc015a-6e2f-4152-b725-fd454b87006e', rood:7, oudNa:2,
-    paginas:{ 'Baby':'Onze baby – april 2027 · Baby checklist', 'Verhuizing':'Bonenkamp 66 – Nieuw Huis · Verhuis Checklist' } },
+  notion: { var:'7adc015a-6e2f-4152-b725-fd454b87006e', rood:7, oudNa:2 },   // geen paginanamen in de code (openbaar)
   rdw: { id:'d9d8bd32-ee3b-467a-a249-57b24cd972fe', var:'73a957d8-df54-4f12-9883-47394fccf988', vooraf:30, rood:7 },
   tuinZones: [
     '5204dc44-8e9c-49e7-aed8-9d5c93330126', // Achtertuin
@@ -2385,9 +2384,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '159';
+const DASHBOARD_VERSIE = '160';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'160', datum:'11-12-2026', punten:[ 'Taken: bij elke lijst staat alleen nog de lijstnaam; de volledige paginanamen uit Notion staan niet meer in de code.' ] },
   { v:'159', datum:'10-12-2026', punten:[ 'Energie: in de grafieken staat een paarse stippellijn "Nieuw huis" op het moment van de verhuizing; de staven van daarvóór zijn lichter.', 'Nieuw blok Vorig huis ↔ nieuw huis: gemiddeld per dag van het net, teruggeleverd, zonnepanelen, huis totaal en gas, met het verschil in procenten en wat het per maand kost. Na een week is de vergelijking betrouwbaar.', 'De sprong in de meterstanden (andere meter in het nieuwe huis) telt niet meer als verbruik; vandaag stond het gas daardoor op ruim 70 m³.', 'De omvormer van het vorige huis telt vanaf de verhuizing niet meer mee. Zodra de nieuwe omvormer gekoppeld is, komt die ervoor in de plaats.' ] },
   { v:'158', datum:'06-12-2026', punten:[ 'Verhuizing: met + Toevoegen (bovenaan) of + Taak (per onderdeel) zet je zelf een taak op de lijst.', 'Het formulier vraagt wat Claude nodig heeft om het net zo uit te werken als de andere taken: onderdeel, taak, toelichting (hoe het nu werkt en straks moet werken), de betrokken apparaten en flows, en eventueel een markering "wordt vervangen" of "functie/plek herzien".', 'Zelf toegevoegde taken krijgen het label Zelf toegevoegd en kun je weer wissen (twee keer tikken).' ] },
   { v:'157', datum:'06-12-2026', punten:[ 'Nieuwe pagina Verhuizing (menu links, onder Systeem): de checklist voor de verhuizing met totaalpercentage, een balk per onderdeel en de getekende afbeelding van het nieuwe huis.', 'Taken afvinken met één tik, met een notitie per taak. Alles wordt bewaard in de Homey-variabele "Verhuizing (dashboard)", zodat het op elk scherm hetzelfde is en Claude ook vinkjes kan zetten.', 'Apparaten komen live uit Homey, per verdieping: vink af als een apparaat in het nieuwe huis werkt. Wat niet mee hoeft te tellen haal je weg met ×.', 'Staat alles op 100%, dan vraagt de pagina of hij uit het menu mag.' ] },
@@ -2546,7 +2546,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '10-12-2026 19:31';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '11-12-2026 06:36';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -8270,7 +8270,7 @@ function tekenNotionPaneel(){
   for(const g of groepen){
     const tg = taken.filter(x => x.lijst === g).sort((a, b) => a.datum < b.datum ? -1 : 1);
     const laat = tg.filter(x => (ntDagen(x.datum) ?? 1) <= 0), straks = tg.filter(x => (ntDagen(x.datum) ?? 0) > 0);
-    h += `<div class="nt-groep"><h3>${esc(g)}<small>${esc(CONFIG.notion.paginas?.[g] || g)}</small></h3>
+    h += `<div class="nt-groep"><h3>${esc(g)}</h3>
       ${laat.length ? `<div class="nt-kop">Over datum (${laat.length})</div>${laat.map(rij).join('')}` : ''}
       ${straks.length ? `<div class="nt-kop">Binnenkort (${straks.length})</div>${straks.map(rij).join('')}` : ''}</div>`;
   }
