@@ -2334,7 +2334,8 @@ const CONFIG = {
   kerst: { var:'0ca37567-f5aa-4c86-b307-60479d76a1b9', stijl:'elegance',   // stijl: elegance = Christmas Elegance (zwart & goud); a = warm wit, b = rood/groen, c = goud
     knoppen:[ { id:'781ca335-d31d-4593-8fde-ef6e8b604d0f', naam:'🎄 Boom' },          // Kerstboom
               { id:'2cc78e9c-a95b-4342-b7a9-bc963cced790', naam:'Voor' },             // Kerstverlichting Voortuin
-              { id:'2953ad44-a2c2-44f5-930e-a071674e3b27', naam:'Achter' },           // Kerstverlichting Achtertuin
+              { id:'2953ad44-a2c2-44f5-930e-a071674e3b27', naam:'Achter',             // Kerstverlichting Achtertuin
+                ook:['eb30c827-ca71-4164-90dd-3111ff0d1257'] },                     // + Kerstverlichting achtertuin ijspegels
               { id:'2e249d2d-28fa-495a-97da-501969c01642', naam:'🎵 Muziek' } ] },    // Kerstradio
   // RDW: apparaat van de app RDW (APK, verzekering, terugroepactie) en de variabele die onthoudt wat is afgevinkt
   // Notion: taken met een deadline die geweest is (HomeyScript "Notion Taken" vult deze variabele elk half uur)
@@ -2384,9 +2385,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '160';
+const DASHBOARD_VERSIE = '161';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'161', datum:'15-12-2026', punten:[ 'Kerstkaart: de knop Achter schakelt nu de kerstverlichting in de achtertuin én de ijspegels samen. Staat één van beide aan, dan gaan ze allebei uit; anders allebei aan.' ] },
   { v:'160', datum:'11-12-2026', punten:[ 'Taken: bij elke lijst staat alleen nog de lijstnaam; de volledige paginanamen uit Notion staan niet meer in de code.' ] },
   { v:'159', datum:'10-12-2026', punten:[ 'Energie: in de grafieken staat een paarse stippellijn "Nieuw huis" op het moment van de verhuizing; de staven van daarvóór zijn lichter.', 'Nieuw blok Vorig huis ↔ nieuw huis: gemiddeld per dag van het net, teruggeleverd, zonnepanelen, huis totaal en gas, met het verschil in procenten en wat het per maand kost. Na een week is de vergelijking betrouwbaar.', 'De sprong in de meterstanden (andere meter in het nieuwe huis) telt niet meer als verbruik; vandaag stond het gas daardoor op ruim 70 m³.', 'De omvormer van het vorige huis telt vanaf de verhuizing niet meer mee. Zodra de nieuwe omvormer gekoppeld is, komt die ervoor in de plaats.' ] },
   { v:'158', datum:'06-12-2026', punten:[ 'Verhuizing: met + Toevoegen (bovenaan) of + Taak (per onderdeel) zet je zelf een taak op de lijst.', 'Het formulier vraagt wat Claude nodig heeft om het net zo uit te werken als de andere taken: onderdeel, taak, toelichting (hoe het nu werkt en straks moet werken), de betrokken apparaten en flows, en eventueel een markering "wordt vervangen" of "functie/plek herzien".', 'Zelf toegevoegde taken krijgen het label Zelf toegevoegd en kun je weer wissen (twee keer tikken).' ] },
@@ -2546,7 +2548,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '11-12-2026 06:36';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '15-12-2026 21:15';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -2750,6 +2752,7 @@ const DEMO_RAW = {
   'a7aef274-0066-4316-81ff-7d3a40c0ca5b':['Border achter','light',Z.achter,{onoff:true,dim:.41,light_mode:'color',light_hue:.62,light_saturation:.9}],
   '6d3f7b10-7760-4e12-8de2-fdada056cc40':['Lamp schuurtje','light',Z.achter,{onoff:true,dim:1}],
   '2953ad44-a2c2-44f5-930e-a071674e3b27':['Kerstverlichting Achtertuin','socket',Z.achter,{onoff:false}],
+  'eb30c827-ca71-4164-90dd-3111ff0d1257':['Kerstverlichting achtertuin ijspegels','light',Z.achter,{onoff:false}],
   '1bb1aad1-93a1-4ea9-90fd-339cc7236186':['Deursensor poort','sensor',Z.achter,{alarm_contact:true,measure_battery:83}],
   '0f76364a-ceea-4f03-8fef-c7c2c2daf79b':['Deursensor schuurtje','sensor',Z.achter,{alarm_contact:false,measure_battery:90}],
   'a84f128a-a655-4c1b-bf90-479876315fcc':['Deursensor Achterdeur','sensor',Z.achter,{alarm_contact:false,measure_battery:100}],
@@ -3147,9 +3150,11 @@ function kerstKaartHtml(){
   const nu = new Date(), v = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()), kerst = new Date(nu.getFullYear(), 11, 25);
   const dagen = Math.round((kerst - v) / 864e5);
   const [kop, sub] = dagen > 1 ? [`Nog ${dagen} nachtjes`, 'tot Kerst'] : dagen === 1 ? ['Nog 1 nachtje', 'morgen is het Kerst'] : dagen >= -1 ? ['Vrolijk kerstfeest!', 'fijne kerstdagen'] : ['Fijne feestdagen', 'en een goed nieuwjaar'];
-  const knoppen = (CONFIG.kerst?.knoppen || []).map(k => { const d = dev(k.id); if(!d) return '';
-    const aan = cap(d,'onoff') === true, uit = d.available === false;
-    return `<button class="${aan ? 'on' : ''}" data-tegel="${esc(k.id)}" data-soort="schakelaar" ${uit ? 'disabled title="Niet bereikbaar"' : ''} aria-pressed="${aan}">${esc(k.naam)}</button>`; }).join('');
+  const knoppen = (CONFIG.kerst?.knoppen || []).map(k => {
+    const ds = [k.id, ...(k.ook || [])].map(dev).filter(Boolean); if(!ds.length) return '';   // één knop kan meerdere stekkers schakelen
+    const bereik = ds.filter(d => d.available !== false), aan = bereik.some(d => cap(d,'onoff') === true), uit = !bereik.length;
+    const ids = ds.map(d => d.id).join(','), soort = ds.length > 1 ? 'kerstgroep' : 'schakelaar';
+    return `<button class="${aan ? 'on' : ''}" data-tegel="${esc(ds.length > 1 ? ids : ds[0].id)}" data-soort="${soort}" ${uit ? 'disabled title="Niet bereikbaar"' : ''} aria-pressed="${aan}">${esc(k.naam)}</button>`; }).join('');
   const st = kerstStijl();
   return `<div class="card kerst-kaart">${kerstHoekSvg('kk-tak l', 96, 64, 3, st, 3)}${st !== 'a' ? kerstHoekSvg('kk-tak r', 96, 64, 3, st, 5) : ''}<span class="boom" aria-hidden="true">🎄</span><div style="min-width:0"><b>${kop}</b><small>${sub}</small></div><div class="kk-knoppen">${knoppen}</div></div>`;
 }
@@ -5956,6 +5961,15 @@ async function klikTegel(el){
   if(el.dataset.soort === 'stofzuiger') return openStof();
   if(el.dataset.soort === 'gordijnen') return openGordijnen();
   if(el.dataset.soort === 'beveiliging') return openBev();
+  if(el.dataset.soort === 'kerstgroep'){                     // kerstknop met meerdere stekkers: iets aan → alles uit, anders alles aan
+    const ds = el.dataset.tegel.split(',').map(dev).filter(d => d && d.available !== false); if(!ds.length) return;
+    const nieuw = !ds.some(d => cap(d,'onoff') === true);
+    el.classList.add('busy'); el.classList.toggle('on', nieuw);
+    const ok = await opdracht(() => Promise.allSettled(ds.map(d => zetCap(d.id, 'onoff', nieuw))).then(r => { if(r.every(x => x.status === 'rejected')) throw r[0].reason; }),
+                              () => ds.forEach(d => d.capabilitiesObj.onoff.value = nieuw));
+    if(!ok) el.classList.toggle('on', !nieuw);
+    el.classList.remove('busy'); return;
+  }
   const id = el.dataset.tegel, soort = el.dataset.soort, d = dev(id);
   if(!d || d.available === false || soort === 'gordijn' || soort === 'status') return;
   el.classList.add('busy');
