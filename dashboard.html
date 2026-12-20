@@ -2417,9 +2417,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '162';
+const DASHBOARD_VERSIE = '163';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'163', datum:'20-12-2026', punten:[ 'Netwerk: de lijst met verbonden apparaten gaf een foutmelding (HTTP 500). De lijst wordt nu op een andere manier bij de Asus-app opgehaald.' ] },
   { v:'162', datum:'20-12-2026', punten:[ 'Nieuwe pagina Netwerk (menu, onder Systeem) voor het Asus-mesh via de Homey-app Asus WRT: internetstatus, live download en upload met het verloop van het laatste uur, en per mesh-punt het aantal apparaten, CPU en geheugen.', 'Lijst met verbonden apparaten: per apparaat het mesh-punt en de band (kabel, 6, 5 of 2,4 GHz). Wordt elke 3 minuten bijgewerkt zolang de pagina open is.', 'Knoppen voor een snelheidstest, de lampjes van de mesh-punten aan/uit en het herstarten van de router (twee keer tikken).' ] },
   { v:'161', datum:'15-12-2026', punten:[ 'Kerstkaart: de knop Achter schakelt nu de kerstverlichting in de achtertuin én de ijspegels samen. Staat één van beide aan, dan gaan ze allebei uit; anders allebei aan.' ] },
   { v:'160', datum:'11-12-2026', punten:[ 'Taken: bij elke lijst staat alleen nog de lijstnaam; de volledige paginanamen uit Notion staan niet meer in de code.' ] },
@@ -2581,7 +2582,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '20-12-2026 14:55';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '20-12-2026 19:03';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -6027,11 +6028,17 @@ async function nwConditie(d, kaart, args){
   throw fout;
 }
 async function nwKeuzelijst(d){
-  const uri = 'homey:device:' + d.id, kaart = 'device-is-connected-to-access-point'; let fout;
-  for(const kid of [`${uri}:${kaart}`, kaart]){
-    try { const r = await homey(`/api/manager/flow/flowcardcondition/${encodeURIComponent(uri)}/${encodeURIComponent(kid)}/autocomplete?name=client&query=&args=${encodeURIComponent(JSON.stringify({ band:'any' }))}`);
-      return Array.isArray(r) ? r : (r?.results || []); }
-    catch(e){ fout = e; if(!/404/.test(e.message)) break; }
+  // De netwerkbrede kaart van de app ("Apparaat is verbonden met het netwerk") heeft geen extra argumenten nodig;
+  // de kaart per toegangspunt als reserve, met args als queryobject (args[band]=any) en niet als JSON-tekst.
+  const app = 'homey:app:com.asus.wrt', dev = 'homey:device:' + d.id;
+  const pogingen = [[app, 'device-is-connected-to-network', ''], [dev, 'device-is-connected-to-access-point', '&args%5Bband%5D=any']];
+  let fout;
+  for(const [uri, kaart, extra] of pogingen){
+    for(const kid of [`${uri}:${kaart}`, kaart]){
+      try { const r = await homey(`/api/manager/flow/flowcardcondition/${encodeURIComponent(uri)}/${encodeURIComponent(kid)}/autocomplete?name=client&query=${extra}`);
+        return Array.isArray(r) ? r : (r?.results || []); }
+      catch(e){ fout = e; if(!/404/.test(e.message)) break; }
+    }
   }
   throw fout;
 }
