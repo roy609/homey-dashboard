@@ -1070,6 +1070,31 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 /* Pakjes: klein label in de bovenbalk (alleen als er iets onderweg is) + pop-up */
 /* Tweede regel van de bovenbalk: beleggingen, pakjes en meldingen over de auto */
 #page-home .statusbar { row-gap:8px; position:relative; }
+/* Netwerk (Asus WRT) */
+.nw-g { display:grid; gap:14px; }
+.nw-boven { grid-template-columns:1fr 2fr; }
+.nw-aps { grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); margin-top:14px; }
+.nw-ic { width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:rgba(128,128,128,.14); color:var(--text-secondary); flex-shrink:0; }
+.nw-ic svg { width:20px; height:20px; }
+.nw-ic.ok { background:rgba(74,222,128,.14); color:#4ADE80; } .nw-ic.mid { background:rgba(251,191,36,.14); color:#FBBF24; } .nw-ic.z { background:rgba(248,113,113,.14); color:#F87171; }
+.nw-rij { display:flex; align-items:center; gap:10px; min-width:0; } .nw-rij b { color:var(--text-primary); font-size:14px; }
+.nw-sub { color:var(--text-muted); font-size:12.5px; }
+.nw-big { font-size:30px; font-weight:700; color:var(--text-primary); line-height:1.1; } .nw-big small { font-size:14px; font-weight:600; color:var(--text-muted); margin-left:4px; }
+.nw-cijfers { display:flex; gap:26px; flex-wrap:wrap; }
+.nw-knoppen { display:flex; gap:8px; flex-wrap:wrap; }
+.nw-knop { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--border2); background:var(--bg-inset); color:var(--text-secondary); border-radius:12px; padding:9px 12px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.nw-knop svg { width:17px; height:17px; } .nw-knop.let { color:#F87171; border-color:rgba(248,113,113,.5); background:rgba(248,113,113,.1); } .nw-knop:disabled { opacity:.5; }
+.nw-meters { display:grid; grid-template-columns:auto 1fr auto; gap:4px 8px; align-items:center; margin-top:8px; font-size:12px; color:var(--text-muted); }
+.nw-meter { height:6px; border-radius:9px; background:rgba(128,128,128,.18); overflow:hidden; } .nw-meter i { display:block; height:100%; border-radius:9px; background:var(--amber); }
+.nw-tab { width:100%; border-collapse:collapse; font-size:13px; }
+.nw-tab td { padding:7px 6px; border-top:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+.nw-tab td:first-child { width:30px; } .nw-tab td b { color:var(--text-primary); font-weight:600; }
+.nw-tab .nw-tic svg { width:17px; height:17px; color:var(--text-muted); }
+.nw-band { font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(128,128,128,.16); color:var(--text-secondary); }
+.nw-band.b6g { color:#4ADE80; background:rgba(74,222,128,.12); } .nw-band.b5g { color:#60A5FA; background:rgba(96,165,250,.12); }
+.nw-band.b24g { color:#FBBF24; background:rgba(251,191,36,.12); } .nw-band.bwired { color:#C4B5FD; background:rgba(196,181,253,.12); }
+.nw-melding { margin-top:8px; font-size:12.5px; color:var(--text-secondary); }
+@media (max-width:900px){ .nw-boven { grid-template-columns:1fr; } }
 /* Kerstmodus (variabele Kerst Flows): warmwitte lichtjes, sneeuwkapje op het logo, kerstkaartje */
 .kerst-slinger { position:absolute; left:0; right:0; top:-14px; height:24px; pointer-events:none; z-index:2; }
 .kerst-slinger svg { width:100%; height:100%; overflow:visible; display:block; }
@@ -1654,6 +1679,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
   <div class="nav-item" data-page="auto"><span class="ic" data-icon="car"></span><span class="nav-label">Auto</span></div>
   <div class="nav-item" data-page="camera"><span class="ic" data-icon="camera"></span><span class="nav-label">Camera's</span></div>
   <div class="nav-item" data-page="systeem"><span class="ic" data-icon="hart"></span><span class="nav-label">Systeem</span></div>
+  <div class="nav-item" data-page="netwerk"><span class="ic" data-icon="wifi"></span><span class="nav-label">Netwerk</span></div>
   <div class="nav-item" data-page="verhuis" id="navVerhuis" hidden><span class="ic" data-icon="pakket"></span><span class="nav-label">Verhuizing</span></div>
   <div class="nav-spacer"></div>
   <div class="nav-item" data-actie="thema"><span class="ic" data-icon="moon"></span><span class="nav-label">Donker / licht</span></div>
@@ -1804,6 +1830,12 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
       </div>
     </div>
     <div class="vy-grid" id="vyInhoud"></div>
+  </section>
+
+  <!-- ═══════════ NETWERK (Asus WRT) ═══════════ -->
+  <section class="page" id="page-netwerk">
+    <div class="statusbar"><h1>Netwerk</h1><span class="pill" id="nwStand"><i></i><span>–</span></span></div>
+    <div id="nwInhoud"></div>
   </section>
 
   <!-- ═══════════ VERHUIZING ═══════════ -->
@@ -2385,9 +2417,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '161';
+const DASHBOARD_VERSIE = '162';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'162', datum:'20-12-2026', punten:[ 'Nieuwe pagina Netwerk (menu, onder Systeem) voor het Asus-mesh via de Homey-app Asus WRT: internetstatus, live download en upload met het verloop van het laatste uur, en per mesh-punt het aantal apparaten, CPU en geheugen.', 'Lijst met verbonden apparaten: per apparaat het mesh-punt en de band (kabel, 6, 5 of 2,4 GHz). Wordt elke 3 minuten bijgewerkt zolang de pagina open is.', 'Knoppen voor een snelheidstest, de lampjes van de mesh-punten aan/uit en het herstarten van de router (twee keer tikken).' ] },
   { v:'161', datum:'15-12-2026', punten:[ 'Kerstkaart: de knop Achter schakelt nu de kerstverlichting in de achtertuin én de ijspegels samen. Staat één van beide aan, dan gaan ze allebei uit; anders allebei aan.' ] },
   { v:'160', datum:'11-12-2026', punten:[ 'Taken: bij elke lijst staat alleen nog de lijstnaam; de volledige paginanamen uit Notion staan niet meer in de code.' ] },
   { v:'159', datum:'10-12-2026', punten:[ 'Energie: in de grafieken staat een paarse stippellijn "Nieuw huis" op het moment van de verhuizing; de staven van daarvóór zijn lichter.', 'Nieuw blok Vorig huis ↔ nieuw huis: gemiddeld per dag van het net, teruggeleverd, zonnepanelen, huis totaal en gas, met het verschil in procenten en wat het per maand kost. Na een week is de vergelijking betrouwbaar.', 'De sprong in de meterstanden (andere meter in het nieuwe huis) telt niet meer als verbruik; vandaag stond het gas daardoor op ruim 70 m³.', 'De omvormer van het vorige huis telt vanaf de verhuizing niet meer mee. Zodra de nieuwe omvormer gekoppeld is, komt die ervoor in de plaats.' ] },
@@ -2548,7 +2581,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '15-12-2026 21:15';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '20-12-2026 14:55';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -2576,6 +2609,17 @@ const DEMO = () => !CFG.host || !CFG.token;
    ICONEN (inline, werken zonder internet)
 ═════════════════════════════════════════════ */
 const ICONS = {
+  wifi:'<path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5 12a10.5 10.5 0 0 1 14 0"/><path d="M8.5 15.5a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/>',
+  wereld:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  meshpunt:'<rect x="7" y="3" width="10" height="18" rx="3"/><circle cx="12" cy="16" r="1.3" fill="currentColor"/>',
+  snelheid:'<path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4-5"/>',
+  ledje:'<circle cx="12" cy="10" r="5"/><path d="M10 19h4M10 16h4"/>',
+  telefoon:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  laptop:'<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+  scherm:'<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8"/>',
+  speakerkast:'<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7.5" r="1"/>',
+  printer:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  onbekend:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.7-2.5 2-2.5 4M12 17h.01"/>',
   palet:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="14.5" cy="7" r="1.2"/>',
   menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/>',
@@ -2665,7 +2709,7 @@ function apiBase(){
 }
 async function homey(pad, opts = {}){
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), API_TIMEOUT_MS);
+  const timer = setTimeout(() => stop.abort(), opts.timeout || API_TIMEOUT_MS);
   try {
     const r = await fetch(apiBase() + pad, { ...opts, signal: stop.signal,
       headers: { 'Authorization':'Bearer ' + CFG.token, 'Content-Type':'application/json' } });
@@ -2771,6 +2815,8 @@ const DEMO_RAW = {
   'demo-camwoon':['Camera woonkamer','camera',Z.woon,{onoff:false,alarm_motion:false}],
   't5':['Kerstverlichting Voortuin','socket',Z.voor,{onoff:true}],
   't6':['lamp voordeur','light',Z.voor,{onoff:false,dim:.51}],
+  'demo-asus1':['BD4D5 Hallway','networkrouter',Z.gang,{alarm_wan_disconnected:false,meter_cpu_usage:11,meter_mem_used:75,meter_online_devices:19,meter_dhcp_leases:29,realtime_download:3.9,realtime_upload:0.6,traffic_total_received:9441,traffic_total_sent:3202,uptime_days:1,wan_type:'dhcp','wifi_channel.2_4ghz':6,'wifi_channel.5ghz':64}],
+  'demo-asus2':['BD4D5 First Floor','networkrouter','b840a982-a3a7-4513-9d96-902d81128f5c',{meter_cpu_usage:9,meter_mem_used:65,meter_online_devices:1,uptime_days:1}],
 };
 const DEMO_DEVICES = {};
 for(const [id,[name,klasse,zone,caps,avail]] of Object.entries(DEMO_RAW)){
@@ -5941,7 +5987,188 @@ function demoSysteem(){
            geheugen:{ total:4e9, free:1.45e9 }, opslag:{ total:32e9, free:21.6e9 }, flows:fl, aflows:af, apps, update:null };
 }
 
-function tekenAlles(){ tekenBandChip(); tekenAfvalChip(); tekenNotion(); tekenKerst(); tekenPakjes(); rdwOpruimen(); tekenRdw(); tekenAuto(); tekenCameras(); tekenRadioPaneel(); tekenBewegingPaneel(); tekenStofPaneel(); if(mdOpen) tekenMediaPaneel(); tekenMuziek(); if($('page-systeem')?.classList.contains('on')) tekenSysteem(); tekenLampPaneel(); tekenLinks(); tekenTegels(); tekenZoneGroep(); tekenKlimaat(); tekenTuin(); if($('page-vijver')?.classList.contains('on')) tekenVijver(); tekenRuimtes(); tekenEnergieLive(); if($('page-verhuis')?.classList.contains('on')) tekenVerhuis(); }
+function tekenAlles(){ tekenBandChip(); tekenAfvalChip(); tekenNotion(); tekenKerst(); tekenPakjes(); rdwOpruimen(); tekenRdw(); tekenAuto(); tekenCameras(); tekenRadioPaneel(); tekenBewegingPaneel(); tekenStofPaneel(); if(mdOpen) tekenMediaPaneel(); tekenMuziek(); if($('page-systeem')?.classList.contains('on')) tekenSysteem(); tekenLampPaneel(); tekenLinks(); tekenTegels(); tekenZoneGroep(); tekenKlimaat(); tekenTuin(); if($('page-vijver')?.classList.contains('on')) tekenVijver(); tekenRuimtes(); tekenEnergieLive(); if($('page-verhuis')?.classList.contains('on')) tekenVerhuis(); if($('page-netwerk')?.classList.contains('on')) tekenNetwerk(); }
+
+/* ═════════════════════════════════════════════
+   NETWERK — Asus-mesh via de Homey-app "Asus WRT"
+   Router en mesh-punten zijn Homey-apparaten (klasse networkrouter). De lijst met verbonden apparaten
+   komt uit de flowkaart "Apparaat is verbonden met het toegangspunt" (keuzelijst + controle per punt en band).
+═════════════════════════════════════════════ */
+let nwHist = { dn:[], up:[], t:0 }, nwCl = { lijst:null, t:0, bezig:false, fout:null }, nwMelding = '', nwHerstartTot = 0, nwTimer = null;
+const NW_BANDEN = [['wired','Kabel'], ['6g','6 GHz'], ['5g','5 GHz'], ['24g','2,4 GHz']];
+const nwAps = () => Object.values(DEVS).filter(d => d.class === 'networkrouter' || /com\.asus\.wrt/.test(d.driverId || d.driverUri || ''));
+const nwRouter = () => nwAps().find(d => heeft(d,'realtime_download') || heeft(d,'alarm_wan_disconnected')) || nwAps()[0];
+function nwNaam(d){ const z = ZONES[d.zone]?.name; return z ? z.replace(/^[\d.]+\s*/, '') : d.name.replace(/^BD4D5\s*/i, ''); }
+const nwMbit = mbs => typeof mbs === 'number' ? mbs * 8 : null;                 // app meldt MB per seconde
+const nwGetal = v => v == null ? '–' : v >= 100 ? nl(v, 0) : nl(v, 1);
+function nwSpark(pts, kleur, h = 54){
+  if(!pts || pts.length < 2) return `<div class="nw-sub" style="height:${h}px;display:grid;place-items:center">Nog geen verloop</div>`;
+  const w = 300, mx = Math.max(...pts.map(p => p.v), 0.01), t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+  const xy = pts.map(p => `${((p.t - t0) / (t1 - t0) * w).toFixed(1)},${(h - 3 - p.v / mx * (h - 8)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block"><polyline points="0,${h} ${xy} ${w},${h}" fill="${kleur}" fill-opacity=".14" stroke="none"/><polyline points="${xy}" fill="none" stroke="${kleur}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function nwSoort(n){
+  const s = String(n || '').toLowerCase();
+  if(/iphone|android|galaxy|pixel|s\d\d|telefoon|phone/.test(s)) return 'telefoon';
+  if(/google|nest|jbl|bar|speaker|sonos|home-mini|citation/.test(s)) return 'speakerkast';
+  if(/tv|chromecast|kpn|ziggo|nintendo|playstation|xbox/.test(s)) return 'scherm';
+  if(/laptop|macbook|desktop|pc-|-pc|thinkpad/.test(s)) return 'laptop';
+  if(/^brw|printer|epson|canon|hp-/.test(s)) return 'printer';
+  if(/homey|p1meter|hw-|p115|tp-link|shelly|lwip|esp|eufy|smart|tuya|sonoff|go-e/.test(s)) return 'home';
+  return 'onbekend';
+}
+async function nwConditie(d, kaart, args){
+  const uri = 'homey:device:' + d.id; let fout;
+  for(const kid of [`${uri}:${kaart}`, kaart]){
+    try { const r = await homey(`/api/manager/flow/flowcardcondition/${encodeURIComponent(uri)}/${encodeURIComponent(kid)}/run`, { method:'POST', body:JSON.stringify({ args }) });
+      return r === true || r?.result === true; }
+    catch(e){ fout = e; if(!/404/.test(e.message)) break; }
+  }
+  throw fout;
+}
+async function nwKeuzelijst(d){
+  const uri = 'homey:device:' + d.id, kaart = 'device-is-connected-to-access-point'; let fout;
+  for(const kid of [`${uri}:${kaart}`, kaart]){
+    try { const r = await homey(`/api/manager/flow/flowcardcondition/${encodeURIComponent(uri)}/${encodeURIComponent(kid)}/autocomplete?name=client&query=&args=${encodeURIComponent(JSON.stringify({ band:'any' }))}`);
+      return Array.isArray(r) ? r : (r?.results || []); }
+    catch(e){ fout = e; if(!/404/.test(e.message)) break; }
+  }
+  throw fout;
+}
+function nwDemoClients(){
+  const a = nwAps(), r = a[0], n = a[1] || a[0];
+  return [['Wandtablet','5g',r],['Telefoon','6g',r],['Google-Home-Mini','24g',r],['JBL-Bar','5g',r],['HW-p1meter','24g',r],['homey-pro','wired',r],
+          ['eufyClean','24g',r],['iPhone','5g',n],['Laptop','6g',r],['BRW-printer','24g',r],['P115','24g',r]].map(([name, band, ap]) => ({ name, band, ap:ap?.id }));
+}
+async function nwLaadClients(forceer){
+  if(nwCl.bezig || (!forceer && nwCl.lijst && Date.now() - nwCl.t < 180000)) return;
+  const r = nwRouter(); if(!r) return;
+  if(DEMO()){ nwCl = { lijst:nwDemoClients(), t:Date.now(), bezig:false, fout:null }; tekenNetwerk(); return; }
+  nwCl.bezig = true; tekenNetwerk();
+  try {
+    const ruw = await nwKeuzelijst(r), punten = nwAps().filter(d => d.id !== r.id && d.available !== false);
+    const uniek = [...new Map(ruw.filter(c => c && c.mac).map(c => [c.mac, c])).values()];
+    const uit = [];
+    for(let i = 0; i < uniek.length; i += 4){                              // 4 tegelijk, de router niet overbelasten
+      await Promise.all(uniek.slice(i, i + 4).map(async c => {
+        const arg = { name:c.name, mac:c.mac, description:c.description || c.mac };
+        let ap = r;
+        for(const p of punten){ try { if(await nwConditie(p, 'device-is-connected-to-access-point', { band:'any', client:arg })){ ap = p; break; } } catch(e){} }
+        let band = null;
+        for(const [b] of NW_BANDEN){ try { if(await nwConditie(ap, 'device-is-connected-to-access-point', { band:b, client:arg })){ band = b; break; } } catch(e){} }
+        uit.push({ name:c.name, ap:ap.id, band });
+      }));
+    }
+    nwCl = { lijst:uit, t:Date.now(), bezig:false, fout:null };
+  } catch(e){
+    nwCl = { ...nwCl, bezig:false, fout:/40[13]/.test(e.message) ? 'De API-sleutel mag geen flowkaarten lezen' : 'Apparatenlijst niet beschikbaar: ' + e.message };
+  }
+  tekenNetwerk();
+}
+async function nwLaadHist(){
+  const r = nwRouter(); if(!r || !heeft(r,'realtime_download')) return;
+  if(DEMO()){ const nu = Date.now(); nwHist = { dn:Array.from({ length:60 }, (_, i) => ({ t:nu - (59 - i) * 6e4, v:Math.max(0.05, 3 + 3 * Math.sin(i / 6) + (i % 7) * .3) })),
+    up:Array.from({ length:60 }, (_, i) => ({ t:nu - (59 - i) * 6e4, v:Math.max(0.02, .5 + .4 * Math.sin(i / 5)) })), t:nu }; return; }
+  try {
+    const [dn, up] = await Promise.all([insight(r.id, 'realtime_download', 'lastHour'), insight(r.id, 'realtime_upload', 'lastHour')]);
+    const dun = a => a.filter((_, i) => i % Math.max(1, Math.floor(a.length / 120)) === 0 || i === a.length - 1);
+    nwHist = { dn:dun(dn), up:dun(up), t:Date.now() };
+  } catch(e){}
+}
+function netwerkOpen(){
+  tekenNetwerk(); nwLaadHist().then(tekenNetwerk); nwLaadClients();
+  clearInterval(nwTimer);
+  nwTimer = setInterval(() => { if(!$('page-netwerk')?.classList.contains('on')){ clearInterval(nwTimer); return; } nwLaadHist().then(tekenNetwerk); nwLaadClients(); }, 60000);
+}
+async function nwActie(soort){
+  const r = nwRouter(); if(!r) return;
+  if(soort === 'herstart'){
+    if(Date.now() > nwHerstartTot){ nwHerstartTot = Date.now() + 6000; nwMelding = 'Tik binnen 6 seconden nog een keer om de router te herstarten. Internet en wifi zijn dan een paar minuten weg.'; tekenNetwerk(); setTimeout(tekenNetwerk, 6100); return; }
+    nwHerstartTot = 0; nwMelding = 'Router herstart… internet en wifi zijn een paar minuten weg.'; tekenNetwerk();
+    await opdracht(() => kaartActie(r.id, 'reboot-device')); return;
+  }
+  if(soort === 'led-aan' || soort === 'led-uit'){
+    const aan = soort === 'led-aan';
+    const ok = await opdracht(() => Promise.allSettled(nwAps().map(d => kaartActie(d.id, 'set-leds', { OnOrOff:aan ? 'on' : 'off' }))));
+    nwMelding = ok ? `Lampjes ${aan ? 'aan' : 'uit'} op alle mesh-punten` : 'Lampjes schakelen mislukt'; tekenNetwerk(); return;
+  }
+  if(soort === 'snelheid'){
+    if(DEMO()){ nwMelding = 'Snelheidstest (demo): 312 Mbit/s download · 38 Mbit/s upload · ping 9 ms'; tekenNetwerk(); return; }
+    nwMelding = 'Snelheidstest loopt… (duurt ongeveer een halve minuut)'; tekenNetwerk();
+    try {
+      const app = 'homey:app:com.asus.wrt';
+      let servers = [];
+      for(const kid of [`${app}:speedtest`, 'speedtest']){
+        try { const s = await homey(`/api/manager/flow/flowcardaction/${encodeURIComponent(app)}/${encodeURIComponent(kid)}/autocomplete?name=server&query=`); servers = Array.isArray(s) ? s : (s?.results || []); break; }
+        catch(e){ if(!/404/.test(e.message)) throw e; }
+      }
+      if(!servers.length) throw new Error('geen testserver gevonden');
+      let res = null, fout;
+      for(const kid of [`${app}:speedtest`, 'speedtest']){
+        try { res = await homey(`/api/manager/flow/flowcardaction/${encodeURIComponent(app)}/${encodeURIComponent(kid)}/run`, { method:'POST', body:JSON.stringify({ args:{ server:servers[0] } }), timeout:120000 }); fout = null; break; }
+        catch(e){ fout = e; if(!/404/.test(e.message)) break; }
+      }
+      if(fout) throw fout;
+      const t = res?.tokens || res || {};
+      nwMelding = typeof t.download_speed === 'number'
+        ? `Snelheidstest: ${nl(t.download_speed, 0)} Mbit/s download · ${nl(t.upload_speed, 0)} Mbit/s upload · ping ${nl(t.ping, 0)} ms`
+        : 'Snelheidstest klaar; de uitslag staat in de Asus-app.';
+    } catch(e){ nwMelding = e.name === 'AbortError' ? 'Snelheidstest duurde te lang' : 'Snelheidstest mislukt: ' + e.message; }
+    tekenNetwerk();
+  }
+}
+function tekenNetwerk(){
+  const el = $('nwInhoud'); if(!el) return;
+  const aps = nwAps(), r = nwRouter(), st = $('nwStand');
+  if(!r){
+    el.innerHTML = `<div class="card"><div class="nw-rij"><div class="nw-ic mid">${ic('wifi')}</div><div><b>Geen Asus-router in Homey</b><div class="nw-sub">Installeer de Homey-app "Asus WRT" en voeg de router en de mesh-punten toe.</div></div></div></div>`;
+    if(st){ st.className = 'pill'; st.lastElementChild.textContent = 'Niet gekoppeld'; } return;
+  }
+  const wanUit = cap(r,'alarm_wan_disconnected') === true, totaal = aps.reduce((n, d) => n + (+cap(d,'meter_online_devices') || 0), 0);
+  const offline = aps.filter(d => d.available === false);
+  if(st){ st.className = 'pill ' + (wanUit || offline.length ? 'fout' : 'ok');
+    st.lastElementChild.textContent = wanUit ? 'Internet weg' : offline.length ? `${offline.length} mesh-punt offline` : `${totaal} apparaten · ${new Date().toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit' })}`; }
+  const dn = nwMbit(cap(r,'realtime_download')), up = nwMbit(cap(r,'realtime_upload'));
+  const ontv = cap(r,'traffic_total_received'), verz = cap(r,'traffic_total_sent');
+  const dagen = cap(r,'uptime_days');
+  const status = `<div class="card"><div class="nw-rij"><div class="nw-ic ${wanUit ? 'z' : 'ok'}">${ic('wereld')}</div><div><b>${wanUit ? 'Geen internet' : 'Internet online'}</b>
+    <div class="nw-sub">${[cap(r,'wan_type') ? 'WAN ' + String(cap(r,'wan_type')).toUpperCase() : '', typeof dagen === 'number' ? `router ${dagen === 1 ? '1 dag' : dagen + ' dagen'} aan` : ''].filter(Boolean).join(' · ')}</div></div></div></div>`;
+  const snel = `<div class="card" style="grid-row:span 2"><div class="card-title">Nu · laatste uur</div>
+    <div class="nw-cijfers"><div><div class="nw-sub" style="color:#60A5FA">↓ Download</div><div class="nw-big">${nwGetal(dn)}<small>Mbit/s</small></div></div>
+      <div><div class="nw-sub" style="color:#F2AC3D">↑ Upload</div><div class="nw-big">${nwGetal(up)}<small>Mbit/s</small></div></div>
+      ${typeof ontv === 'number' ? `<div><div class="nw-sub">Sinds herstart</div><div class="nw-big">${nl(ontv / 1024, 1)}<small>GB ↓</small> ${nl((verz || 0) / 1024, 1)}<small>GB ↑</small></div></div>` : ''}</div>
+    ${nwSpark(nwHist.dn, '#60A5FA')}${nwSpark(nwHist.up, '#F2AC3D', 30)}</div>`;
+  const herstart = Date.now() < nwHerstartTot;
+  const bed = `<div class="card"><div class="card-title">Bediening</div><div class="nw-knoppen">
+    <button class="nw-knop" data-nw="snelheid">${ic('snelheid')}Snelheidstest</button>
+    <button class="nw-knop" data-nw="led-aan">${ic('ledje')}Lampjes aan</button>
+    <button class="nw-knop" data-nw="led-uit">${ic('ledje')}Lampjes uit</button>
+    <button class="nw-knop ${herstart ? 'let' : ''}" data-nw="herstart">${ic('ververs')}${herstart ? 'Nog een keer: herstarten' : 'Router herstarten'}</button></div>
+    ${nwMelding ? `<div class="nw-melding">${esc(nwMelding)}</div>` : ''}</div>`;
+  const perAp = id => (nwCl.lijst || []).filter(c => c.ap === id);
+  const meter = (lab, v) => typeof v === 'number' ? `<span>${lab}</span><div class="nw-meter"><i style="width:${Math.min(100, v)}%;background:${v > 85 ? '#F87171' : v > 65 ? '#FBBF24' : '#4ADE80'}"></i></div><span>${nl(v, 0)}%</span>` : '';
+  const apKaart = d => { const isR = d.id === r.id, uit = d.available === false, n = cap(d,'meter_online_devices'), dg = cap(d,'uptime_days');
+    const banden = NW_BANDEN.map(([b, lab]) => [lab, perAp(d.id).filter(c => c.band === b).length]).filter(([, k]) => k).map(([l, k]) => `${k}× ${l}`).join(' · ');
+    return `<div class="card"><div class="nw-rij"><div class="nw-ic ${uit ? 'z' : 'ok'}">${ic('meshpunt')}</div><div style="flex:1;min-width:0"><b>${esc(nwNaam(d))}</b>
+      <div class="nw-sub">${isR ? 'Router · internet' : 'Mesh-punt'}${uit ? ' · offline' : typeof dg === 'number' ? ` · ${dg === 1 ? '1 dag' : dg + ' dagen'} aan` : ''}</div></div>
+      <div style="text-align:right"><div class="nw-big" style="font-size:22px">${typeof n === 'number' ? n : '–'}</div><div class="nw-sub">apparaten</div></div></div>
+      ${banden ? `<div class="nw-sub" style="margin-top:6px">${banden}</div>` : ''}
+      <div class="nw-meters">${meter('CPU', cap(d,'meter_cpu_usage'))}${meter('Geheugen', cap(d,'meter_mem_used'))}</div></div>`; };
+  const volg = Object.fromEntries(aps.map((d, i) => [d.id, d.id === r.id ? -1 : i])), bandVolg = Object.fromEntries(NW_BANDEN.map(([b], i) => [b, i]));
+  const lijst = [...(nwCl.lijst || [])].sort((a, b) => (volg[a.ap] - volg[b.ap]) || ((bandVolg[a.band] ?? 9) - (bandVolg[b.band] ?? 9)) || a.name.localeCompare(b.name, 'nl'));
+  const apNaam = id => { const d = DEVS[id]; return d ? nwNaam(d) : '–'; };
+  const tabel = `<div class="card" style="margin-top:14px"><div class="e-head"><div class="card-title">Verbonden apparaten${nwCl.lijst ? ' · ' + nwCl.lijst.length : ''}</div>
+      <button class="nw-knop" data-nw="lijst" ${nwCl.bezig ? 'disabled' : ''} style="margin-left:auto">${ic('ververs')}${nwCl.bezig ? 'Bezig…' : 'Vernieuwen'}</button></div>
+    ${nwCl.fout ? `<div class="nw-melding" style="color:#FCA5A5">${esc(nwCl.fout)}</div>` : ''}
+    ${!nwCl.lijst ? `<div class="nw-sub">${nwCl.bezig ? 'Apparaten ophalen en per mesh-punt nakijken… dit duurt even.' : 'Nog niet geladen.'}</div>` :
+      `<table class="nw-tab">${lijst.map(c => { const b = NW_BANDEN.find(([k]) => k === c.band);
+        return `<tr><td class="nw-tic">${ic(nwSoort(c.name))}</td><td><b>${esc(c.name)}</b></td><td>${esc(apNaam(c.ap))}</td><td>${b ? `<span class="nw-band b${b[0]}">${b[1]}</span>` : '<span class="nw-band">–</span>'}</td></tr>`; }).join('')}</table>
+      <div class="nw-sub" style="margin-top:6px">Bijgewerkt ${new Date(nwCl.t).toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit' })} · elke 3 minuten opnieuw zolang deze pagina open is</div>`}</div>`;
+  el.innerHTML = `<div class="nw-g nw-boven">${status}${snel}${bed}</div><div class="nw-g nw-aps">${aps.map(apKaart).join('')}</div>${tabel}`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-nw]'); if(!b) return;
+  if(b.dataset.nw === 'lijst') return nwLaadClients(true);
+  nwActie(b.dataset.nw); });
 
 /* ═════════════════════════════════════════════
    BEDIENEN
@@ -7887,6 +8114,7 @@ function goPage(id, el){
   if(id === 'systeem'){ laadSysteem(); testLocatie(); }
   if(id === 'auto') tekenAuto();
   if(id === 'ruimtes') tekenRuimtes();
+  if(id === 'netwerk') netwerkOpen();
   if(id === 'verhuis'){ tekenVerhuis(); document.querySelector('main')?.scrollTo?.(0, 0); }
   if(id === 'vijver'){ tekenVijver(); vyLaadSensorHist(); document.querySelector('main')?.scrollTo?.(0, 0); }
   if(id === 'beleg' && !belZicht()) return goPage('home', document.querySelector('.nav-item[data-page="home"]'));
