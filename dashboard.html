@@ -2182,7 +2182,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
 ═════════════════════════════════════════════ */
 const CONFIG = {
   apparaten: {
-    weer:        'e47563d9-72ca-40a4-a538-517e3ae88429', // KNMI weather
+    weer:        'a4133fb0-8064-43e2-a249-51ffb6327511', // KNMI 2 (nieuwe KNMI-app; de oude 'KNMI weather' ververste niet meer)
     p1:          '51c4d050-c085-4f94-afd2-9fe91687d94f', // Gas-/Stroomverbruik
     zon:         '5e6c8155-f7e7-4023-9557-9c25a54cc5c8', // Zonnepanelen vorig huis (GoodWe) — telt alleen tot de verhuizing
     zonNieuw:    null,                                    // omvormer nieuw huis (SolarEdge): id invullen zodra gekoppeld
@@ -2417,9 +2417,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '163';
+const DASHBOARD_VERSIE = '164';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'164', datum:'24-12-2026', punten:[ 'Weer: het dashboard gebruikt nu het nieuwe weerapparaat "KNMI 2". De oude KNMI-app ververste niet meer, waardoor het huisbeeld bleef hangen op mist.', 'Het zicht van de nieuwe app (in meters) wordt goed omgerekend, zodat mist alleen bij echt slecht zicht verschijnt.' ] },
   { v:'163', datum:'20-12-2026', punten:[ 'Netwerk: de lijst met verbonden apparaten gaf een foutmelding (HTTP 500). De lijst wordt nu op een andere manier bij de Asus-app opgehaald.' ] },
   { v:'162', datum:'20-12-2026', punten:[ 'Nieuwe pagina Netwerk (menu, onder Systeem) voor het Asus-mesh via de Homey-app Asus WRT: internetstatus, live download en upload met het verloop van het laatste uur, en per mesh-punt het aantal apparaten, CPU en geheugen.', 'Lijst met verbonden apparaten: per apparaat het mesh-punt en de band (kabel, 6, 5 of 2,4 GHz). Wordt elke 3 minuten bijgewerkt zolang de pagina open is.', 'Knoppen voor een snelheidstest, de lampjes van de mesh-punten aan/uit en het herstarten van de router (twee keer tikken).' ] },
   { v:'161', datum:'15-12-2026', punten:[ 'Kerstkaart: de knop Achter schakelt nu de kerstverlichting in de achtertuin én de ijspegels samen. Staat één van beide aan, dan gaan ze allebei uit; anders allebei aan.' ] },
@@ -2582,7 +2583,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '20-12-2026 19:03';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '24-12-2026 09:00';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -2754,7 +2755,7 @@ const DEMO_RAW = {
   '4dc3f48f-1a92-433a-8555-29e1a8d76c9e':['Deursensor wc','sensor',Z.gang,{alarm_contact:false,measure_battery:18}],
   '8048863f-26e5-48dc-a238-e6590377df16':['Deursensor keukenkast','sensor',Z.keuken,{alarm_contact:false,measure_battery:90}],
   '21da4b1b-971c-4831-b968-86716358e7e1':['Watersensor CV-ketel','sensor',Z.thuis,{alarm_water:false,measure_battery:100}],
-  'e47563d9-72ca-40a4-a538-517e3ae88429':['KNMI weather','other',Z.thuis,{current_temp:11,recap:'Droog na regen',expected_today_recap:'bewolkt',expected_today_max_temp:12,expected_today_min_temp:9,expected:'Overdag buien'}],
+  'a4133fb0-8064-43e2-a249-51ffb6327511':['KNMI 2','other',Z.thuis,{current_temp:11,recap:'Droog na regen',expected_today_recap:'bewolkt',expected_today_max_temp:12,expected_today_min_temp:9,expected:'Overdag buien'}],
   '51c4d050-c085-4f94-afd2-9fe91687d94f':['Gas-/Stroomverbruik','sensor',Z.thuis,{measure_power:485,'meter_power.daily':2.7,'meter_gas.daily':0.07}],
   '5e6c8155-f7e7-4023-9557-9c25a54cc5c8':['Zonnepanelen','solarpanel',Z.thuis,{measure_power:0,measure_generation_today:6.1}],
   '8f3869e3-e8c8-4636-b004-3b43e592cf62':['ID.4 Pro Performance','car',Z.thuis,{measure_battery:64,measure_target_soc:80,ev_charging_state:'plugged_in_charging',charging_state:'charging hv battery',measure_charge_power:3.5,measure_power:3500,measure_charge_speed:16,charge_type:'ac',measure_charge_remaining:330,measure_charged_energy:12,measure_mileage:105305,locked:true,parking_brake_set:true,measure_climate_remaining:0,last_updated:'15.11.2026 22:42',data_captured:'15.11.2026 21:46'}],
@@ -5266,8 +5267,9 @@ function zonStand(t = new Date(), lat = 51.9, lon = 5.9){   // regio Bemmel, afg
 
 /* Mist volgens de metingen: zicht (km) ≤ 1, of ≤ 3 km bij een luchtvochtigheid van 95% of meer (nevel/mist) */
 function zichtMist(w){
-  const zicht = cap(w,'sight'), vocht = cap(w,'humidity');
+  let zicht = cap(w,'sight'); const vocht = cap(w,'humidity');
   if(typeof zicht !== 'number') return false;
+  if(zicht > 100) zicht /= 1000;                                            // nieuwe KNMI-app meldt het zicht in meters
   return zicht <= 1 || (zicht <= 3 && typeof vocht === 'number' && vocht >= 95);
 }
 function omstandigheden(){
