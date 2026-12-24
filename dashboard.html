@@ -469,6 +469,20 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .tile.storing .t-state { color:var(--red); }
 .st-paneel { grid-column:1 / -1; gap:10px; }
 #stofPaneel .modal { max-width:560px; }
+#tvPaneel .modal { max-width:860px; width:min(860px,94vw); max-height:92vh; }
+.tv-kolommen { display:grid; grid-template-columns:1fr 1fr; gap:14px 20px; align-items:start; }
+@media (max-width:720px){ .tv-kolommen { grid-template-columns:1fr; } }
+.tv-kol { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.tv-kol .sec-label { margin:4px 2px 0; }
+.tv-r2, .tv-r3, .tv-r4, .tv-r5 { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.tv-r3 { grid-template-columns:repeat(3,minmax(0,1fr)); } .tv-r4 { grid-template-columns:repeat(4,minmax(0,1fr)); } .tv-r5 { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.tv-kol .st-knop { font-size:var(--fs-sm); padding:0 6px; min-width:0; touch-action:manipulation; }
+.tv-kol .st-knop svg { width:20px; height:20px; flex-shrink:0; }
+.tv-kol .st-knop:active { transform:scale(.95); }
+.tv-kol .st-knop.tv-app { min-height:64px; font-size:1.1rem; color:#fff; border-color:transparent; background:var(--tv-kleur); }
+.tv-kol .st-knop i.kl { width:22px; height:8px; border-radius:4px; background:var(--k); }
+.tv-melding { min-height:20px; margin-top:8px; font-size:var(--fs-sm); color:var(--text-muted); }
+.tv-melding.fout { color:var(--red); }
 .st-lijst { display:flex; flex-direction:column; gap:8px; }
 .st-lijst .sec-label { margin:8px 2px 0; }
 .st-seg button { display:flex; align-items:center; justify-content:center; gap:6px; flex:1; }
@@ -2082,6 +2096,18 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
   </div>
 </div>
 
+<div class="overlay" id="tvPaneel">
+  <div class="modal lp" role="dialog" aria-label="Tv-bediening">
+    <div class="lp-kop">
+      <div class="ico" id="tvIcoon" data-icon="scherm"></div>
+      <div class="grow"><h2>The Frame</h2><div class="card-sub" id="tvSub"></div></div>
+      <button class="lp-knop" data-tv-sluit="1" aria-label="Sluiten" data-icon="kruis"></button>
+    </div>
+    <div class="lp-lijst" id="tvInhoud"></div>
+    <div class="tv-melding" id="tvMelding" role="status"></div>
+  </div>
+</div>
+
 <div class="overlay" id="stofPaneel">
   <div class="modal lp" role="dialog" aria-label="Stofzuiger">
     <div class="lp-kop">
@@ -2204,7 +2230,19 @@ const CONFIG = {
     { id:'4e5db254-7e95-4884-ba36-537fe6029ff3', naam:'Stofzuiger',      soort:'stofzuiger', icoon:'vacuum' },   // "Robotstofzuiger" (eufy)
     { id:'gordijnen',                            naam:'Gordijnen',       soort:'gordijnen',  icoon:'blinds' },    // opent de gordijnen in een pop-up
     { id:'beveiliging',                          naam:'Beveiliging',     soort:'beveiliging', icoon:'schild' },   // alarm (Heimdall) + deuren/ramen
+    { id:'1c839519-0264-408b-bf5e-6b68ac9830b2', naam:'The Frame',       soort:'tv',         icoon:'scherm' },    // Samsung-tv (app Samsung SmartTV); opent de afstandsbediening
     { id:'radio',                                naam:'Muziek',          soort:'radio',      icoon:'music' },     // volle breedte onderaan
+  ],
+  // Tv-apps: naam + app-id van Samsung. Alleen apps die op de tv zijn geïnstalleerd starten echt.
+  tvApps: [
+    { naam:'Netflix',     appId:'11101200001',   dialId:'Netflix', kleur:'#B20710' },
+    { naam:'Videoland',   appId:'3201810017074', kleur:'#C2410C' },          // eigen app-id: staat niet in de lijst van de Homey-app
+    { naam:'YouTube',     appId:'111299001912',  dialId:'YouTube' },
+    { naam:'NPO Start',   appId:'3201706014250' },                            // idem
+    { naam:'Disney+',     appId:'3201901017640' },
+    { naam:'Prime Video', appId:'3201910019365', lijstNaam:'Prime Video 2' },
+    { naam:'HBO Max',     appId:'3201601007230' },
+    { naam:'Spotify',     appId:'3201606009684', dialId:'com.spotify.Spotify' },
   ],
   // Beveiliging: het dashboard zet alleen Heimdall; de flow "*Alarm Heimdal" zet Eufy mee.
   beveiliging: {
@@ -2417,9 +2455,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '164';
+const DASHBOARD_VERSIE = '165';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'165', datum:'25-12-2026', punten:[ 'Nieuwe tegel The Frame (naast Beveiliging): tik erop voor de afstandsbediening van de tv, met aan/uit, geluid, navigatie, zenders, afspelen, bron en kleurtoetsen.', 'Apps starten met één tik: Netflix en Videoland groot bovenaan, daaronder YouTube, NPO Start, Disney+, Prime Video, HBO Max en Spotify. Staat de tv uit, dan gaat hij eerst aan.' ] },
   { v:'164', datum:'24-12-2026', punten:[ 'Weer: het dashboard gebruikt nu het nieuwe weerapparaat "KNMI 2". De oude KNMI-app ververste niet meer, waardoor het huisbeeld bleef hangen op mist.', 'Het zicht van de nieuwe app (in meters) wordt goed omgerekend, zodat mist alleen bij echt slecht zicht verschijnt.' ] },
   { v:'163', datum:'20-12-2026', punten:[ 'Netwerk: de lijst met verbonden apparaten gaf een foutmelding (HTTP 500). De lijst wordt nu op een andere manier bij de Asus-app opgehaald.' ] },
   { v:'162', datum:'20-12-2026', punten:[ 'Nieuwe pagina Netwerk (menu, onder Systeem) voor het Asus-mesh via de Homey-app Asus WRT: internetstatus, live download en upload met het verloop van het laatste uur, en per mesh-punt het aantal apparaten, CPU en geheugen.', 'Lijst met verbonden apparaten: per apparaat het mesh-punt en de band (kabel, 6, 5 of 2,4 GHz). Wordt elke 3 minuten bijgewerkt zolang de pagina open is.', 'Knoppen voor een snelheidstest, de lampjes van de mesh-punten aan/uit en het herstarten van de router (twee keer tikken).' ] },
@@ -2583,7 +2622,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '24-12-2026 09:00';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '25-12-2026 00:44';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -2788,6 +2827,7 @@ const DEMO_RAW = {
   'l6':['Salontafel 1','light',Z.woon,{onoff:false,dim:.58}],
   's1':['KPN Woonkamer','speaker',Z.woon,{speaker_playing:true,speaker_artist:'NPO Radio 2',speaker_track:'Demo-uitzending',volume_set:.4}],
   'demo-gh':['Google Home Woonkamer','speaker',Z.woon,{speaker_playing:false,speaker_artist:'',speaker_track:'Idle',volume_set:.37}],
+  '1c839519-0264-408b-bf5e-6b68ac9830b2':['The Frame','tv',Z.thuis,{onoff:true,volume_mute:false,volume_set:.07}],
   'demo-tv':['📺 TV','tv',Z.woon,{onoff:true,volume_mute:false}],
   'ecdfa27d-22f0-4ceb-a4d1-226732cee970':['Bewegingssensor overkapping','sensor',Z.achter,{alarm_motion:true}],
   '7581033f-e9b9-4f1e-aa84-afdd33d9acb2':['Overstek 4','light',Z.achter,{onoff:true,dim:1,light_mode:'color',light_hue:.12,light_saturation:.87}],
@@ -3105,6 +3145,11 @@ function tegelHtml(t){
     const bat = cap(d,'measure_battery'), fout = cap(d,'measure_error');
     staat = stofStatus(d) + (typeof bat === 'number' ? ` · ${bat}%` : '');
     if(fout && !/^(none|no_error|geen)$/i.test(fout)) { staat = 'Storing'; klasse += ' storing'; }
+    rechts = `<div class="pwr">${ic('rechts')}</div>`;
+  } else if(t.soort === 'tv'){
+    const aan = cap(d,'onoff') === true, vol = cap(d,'volume_set');
+    if(aan) klasse += ' on';
+    staat = !aan ? 'Uit' : cap(d,'volume_mute') === true ? 'Aan · gedempt' : 'Aan' + (typeof vol === 'number' ? ` · vol. ${Math.round(vol * 100)}` : '');
     rechts = `<div class="pwr">${ic('rechts')}</div>`;
   } else if(t.soort === 'status'){
     klasse += ' readonly';
@@ -3479,6 +3524,97 @@ async function stofActie(actie){
   stMelding = ok ? `${naam}: opdracht verstuurd` : `${naam} mislukt — zie de melding bovenaan`;
   tekenStofPaneel();
   if(ok) [2000, 6000].forEach(ms => setTimeout(verversApparaten, ms));
+}
+
+/* ═════════════════════════════════════════════
+   TV — afstandsbediening voor de Samsung-tv (Homey-app Samsung SmartTV)
+   Toetsen en apps gaan via de actiekaarten van het apparaat (send_key, launch_app); aan/uit en geluid via de capabilities.
+═════════════════════════════════════════════ */
+let tvOpen = false, tvHtml = '', tvRij = Promise.resolve(), tvWacht = 0, tvBezig = false, tvMeldT;
+const TV_START_MS = 8000;                       // tv stond uit: zo lang wachten voordat de app wordt gestart
+const tvId = () => CONFIG.tegels.find(t => t.soort === 'tv')?.id;
+function tvMeld(tekst, fout){
+  const el = $('tvMelding'); el.textContent = tekst; el.classList.toggle('fout', !!fout);
+  clearTimeout(tvMeldT); if(tekst && !/…$/.test(tekst)) tvMeldT = setTimeout(() => { el.textContent = ''; }, fout ? 12000 : 4000);
+}
+function tekenTv(){
+  if(!tvOpen || mdSleept) return;
+  const d = dev(tvId()); if(!d) return sluitTv();
+  const weg = d.available === false, aan = cap(d,'onoff') === true, stil = cap(d,'volume_mute') === true, vol = Math.round((cap(d,'volume_set') || 0) * 100);
+  $('tvSub').textContent = weg ? 'Geen reactie' : aan ? 'Staat aan' : 'Staat uit';
+  $('tvIcoon').className = 'ico' + (aan && !weg ? ' amber' : '');
+  const dis = weg ? 'disabled' : '';
+  const k = (key, naam, icoon, extra = '') => `<button class="st-knop" data-tvkey="${key}" data-naam="${esc(naam)}" aria-label="${esc(naam)}" ${dis}>${icoon ? ic(icoon) : ''}${extra}${icoon || extra ? '' : `<span>${esc(naam)}</span>`}</button>`;
+  const app = (a, i) => `<button class="st-knop ${a.kleur ? 'tv-app' : ''}" ${a.kleur ? `style="--tv-kleur:${a.kleur}"` : ''} data-tvapp="${i}" ${dis}><span>${esc(a.naam)}</span></button>`;
+  const A = CONFIG.tvApps.map((a, i) => [a, i]), groot = A.filter(([a]) => a.kleur), klein = A.filter(([a]) => !a.kleur);
+  const html = `<div class="tv-kolommen">
+    <div class="tv-kol">
+      <div class="tv-r2">
+        <button class="st-knop ${aan ? 'on' : ''}" data-tvdoe="power" ${dis}>${ic('power')}<span>${aan ? 'Uitzetten' : 'Aanzetten'}</span></button>
+        <button class="st-knop" data-tvdoe="helemaal" ${dis}>${ic('power')}<span>Helemaal uit</span></button></div>
+      <div class="sec-label">Apps</div>
+      <div class="tv-r2">${groot.map(x => app(...x)).join('')}</div>
+      <div class="tv-r3">${klein.map(x => app(...x)).join('')}</div>
+      <div class="sec-label">Geluid</div>
+      <div class="mz-vol">${ic('volume')}<input type="range" min="0" max="100" value="${vol}" data-mdvol="${esc(d.id)}" aria-label="Volume van de tv" ${dis}><span>${vol}%</span></div>
+      <div class="tv-r3">${k('KEY_VOLDOWN', 'Zachter', '', '<span>Zachter</span>')}
+        <button class="st-knop ${stil ? 'on' : ''}" data-tvdoe="mute" ${dis}><span>${stil ? 'Gedempt' : 'Dempen'}</span></button>
+        ${k('KEY_VOLUP', 'Harder', '', '<span>Harder</span>')}</div>
+      <div class="sec-label">Afspelen</div>
+      <div class="tv-r5">${k('KEY_REWIND', 'Terugspoelen', 'vorige')}${k('KEY_PLAY', 'Afspelen', 'play')}${k('KEY_PAUSE', 'Pauze', 'pauze')}${k('KEY_STOP', 'Stop')}${k('KEY_FF', 'Vooruitspoelen', 'volgende')}</div>
+    </div>
+    <div class="tv-kol">
+      <div class="tv-r3">
+        ${k('KEY_HOME', 'Home', '', ic('home') + '<span>Home</span>')}${k('KEY_UP', 'Omhoog', 'up')}${k('KEY_MENU', 'Menu', '', ic('menu') + '<span>Menu</span>')}
+        ${k('KEY_LEFT', 'Links', 'links')}${k('KEY_ENTER', 'OK')}${k('KEY_RIGHT', 'Rechts', 'rechts')}
+        ${k('KEY_RETURN', 'Terug')}${k('KEY_DOWN', 'Omlaag', 'down')}${k('KEY_EXIT', 'Afsluiten')}</div>
+      <div class="sec-label">Zender</div>
+      <div class="tv-r5">${[1,2,3,4,5,6,7,8,9,0].map(n => k('KEY_' + n, String(n))).join('')}</div>
+      <div class="tv-r4">${k('KEY_CHDOWN', 'Zender −')}${k('KEY_CHUP', 'Zender +')}${k('KEY_GUIDE', 'Gids')}${k('KEY_INFO', 'Info')}</div>
+      <div class="sec-label">Bron en kleurtoetsen</div>
+      <div class="tv-r5">${k('KEY_SOURCE', 'Bron')}${[1,2,3,4].map(n => k('KEY_HDMI' + n, 'HDMI ' + n)).join('')}</div>
+      <div class="tv-r4">${[['KEY_RED','Rood','#EF4444'],['KEY_GREEN','Groen','#22C55E'],['KEY_YELLOW','Geel','#FACC15'],['KEY_CYAN','Blauw','#3B82F6']].map(([key, n, kl]) => k(key, n, '', `<i class="kl" style="--k:${kl}"></i>`)).join('')}</div>
+    </div></div>`;
+  if(html !== tvHtml){ tvHtml = html; $('tvInhoud').innerHTML = html; }     // alleen bij een wijziging, zodat een tik nooit verloren gaat
+}
+function openTv(){ tvOpen = true; tvHtml = ''; tvMeld(''); $('tvPaneel').classList.add('on'); tekenTv(); $('tvInhoud').scrollTop = 0; }
+function sluitTv(){ tvOpen = false; $('tvPaneel').classList.remove('on'); }
+async function tvKlik(el){
+  const id = tvId(), d = dev(id); if(!d || d.available === false) return;
+  if(el.dataset.tvkey){                                                    // toetsen netjes na elkaar, ook bij snel tikken
+    if(tvWacht >= 10) return;
+    const key = el.dataset.tvkey, naam = el.dataset.naam; tvWacht++;
+    tvRij = tvRij.then(async () => {
+      const ok = await opdracht(() => kaartActie(id, 'send_key', { key:{ id:key, name:naam } }));
+      tvWacht--; tvMeld(ok ? naam + ' verstuurd' : naam + ' mislukt — zie de melding bovenaan', !ok);
+    });
+    return tvRij;
+  }
+  if(tvBezig) return;
+  tvBezig = true;
+  const C = d.capabilitiesObj;
+  try {
+    if(el.dataset.tvapp != null){
+      const a = CONFIG.tvApps[+el.dataset.tvapp];
+      if(cap(d,'onoff') !== true){
+        tvMeld('Tv aanzetten, daarna ' + a.naam + ' starten…');
+        if(!await opdracht(() => zetCap(id, 'onoff', true), () => { C.onoff.value = true; })) return tvMeld('Aanzetten mislukt — zie de melding bovenaan', true);
+        if(!DEMO()) await new Promise(ok => setTimeout(ok, TV_START_MS));
+      }
+      tvMeld(a.naam + ' starten…');
+      const ok = await opdracht(() => kaartActie(id, 'launch_app', { app_id:{ name:a.lijstNaam || a.naam, appId:a.appId, dialId:a.dialId || '' } }));
+      return tvMeld(ok ? a.naam + ': opdracht verstuurd' : a.naam + ' starten mislukt — zie de melding bovenaan', !ok);
+    }
+    const doe = el.dataset.tvdoe;
+    if(doe === 'helemaal'){
+      tvMeld('Helemaal uitzetten…');
+      const ok = await opdracht(() => kaartActie(id, 'turn_off_holding_power', { seconds:3 }), () => { C.onoff.value = false; });
+      return tvMeld(ok ? 'Uitzetten verstuurd' : 'Uitzetten mislukt — zie de melding bovenaan', !ok);
+    }
+    const veld = doe === 'mute' ? 'volume_mute' : 'onoff', nieuw = cap(d, veld) !== true;
+    const ok = await opdracht(() => zetCap(id, veld, nieuw), () => { C[veld].value = nieuw; });
+    tvMeld(ok ? (doe === 'mute' ? (nieuw ? 'Geluid gedempt' : 'Geluid weer aan') : nieuw ? 'Aanzetten verstuurd' : 'Uitzetten verstuurd') : 'Mislukt — zie de melding bovenaan', !ok);
+  } finally { tvBezig = false; }
 }
 
 /* ═════════════════════════════════════════════
@@ -5990,7 +6126,7 @@ function demoSysteem(){
            geheugen:{ total:4e9, free:1.45e9 }, opslag:{ total:32e9, free:21.6e9 }, flows:fl, aflows:af, apps, update:null };
 }
 
-function tekenAlles(){ tekenBandChip(); tekenAfvalChip(); tekenNotion(); tekenKerst(); tekenPakjes(); rdwOpruimen(); tekenRdw(); tekenAuto(); tekenCameras(); tekenRadioPaneel(); tekenBewegingPaneel(); tekenStofPaneel(); if(mdOpen) tekenMediaPaneel(); tekenMuziek(); if($('page-systeem')?.classList.contains('on')) tekenSysteem(); tekenLampPaneel(); tekenLinks(); tekenTegels(); tekenZoneGroep(); tekenKlimaat(); tekenTuin(); if($('page-vijver')?.classList.contains('on')) tekenVijver(); tekenRuimtes(); tekenEnergieLive(); if($('page-verhuis')?.classList.contains('on')) tekenVerhuis(); if($('page-netwerk')?.classList.contains('on')) tekenNetwerk(); }
+function tekenAlles(){ tekenBandChip(); tekenAfvalChip(); tekenNotion(); tekenKerst(); tekenPakjes(); rdwOpruimen(); tekenRdw(); tekenAuto(); tekenCameras(); tekenRadioPaneel(); tekenBewegingPaneel(); tekenStofPaneel(); tekenTv(); if(mdOpen) tekenMediaPaneel(); tekenMuziek(); if($('page-systeem')?.classList.contains('on')) tekenSysteem(); tekenLampPaneel(); tekenLinks(); tekenTegels(); tekenZoneGroep(); tekenKlimaat(); tekenTuin(); if($('page-vijver')?.classList.contains('on')) tekenVijver(); tekenRuimtes(); tekenEnergieLive(); if($('page-verhuis')?.classList.contains('on')) tekenVerhuis(); if($('page-netwerk')?.classList.contains('on')) tekenNetwerk(); }
 
 /* ═════════════════════════════════════════════
    NETWERK — Asus-mesh via de Homey-app "Asus WRT"
@@ -6195,6 +6331,7 @@ async function opdracht(fn, demoFn){
 async function klikTegel(el){
   if(el.dataset.soort === 'radio') return openRadio();
   if(el.dataset.soort === 'stofzuiger') return openStof();
+  if(el.dataset.soort === 'tv') return openTv();
   if(el.dataset.soort === 'gordijnen') return openGordijnen();
   if(el.dataset.soort === 'beveiliging') return openBev();
   if(el.dataset.soort === 'kerstgroep'){                     // kerstknop met meerdere stekkers: iets aan → alles uit, anders alles aan
@@ -7618,6 +7755,8 @@ document.addEventListener('click', e => {
   const bvk = e.target.closest('[data-bv]');
   if(e.target === $('bevPaneel') || bvk?.dataset.bv === 'sluit') return sluitBev();
   if(bvk) return bevZet(bvk.dataset.bv);
+  if(tvOpen && (e.target === $('tvPaneel') || e.target.closest('[data-tv-sluit]'))) return sluitTv();
+  const tvk = e.target.closest('[data-tvkey],[data-tvapp],[data-tvdoe]'); if(tvk) return tvKlik(tvk);
   if(stOpen && (e.target === $('stofPaneel') || e.target.closest('[data-st-sluit]'))) return sluitStof();
   const stk = e.target.closest('[data-stkies]'); if(stk) return kiesStof(stk.dataset.stkies, stk.dataset.stwaarde);
   const sta = e.target.closest('[data-stactie]'); if(sta) return stofActie(sta.dataset.stactie);
@@ -7676,6 +7815,7 @@ document.addEventListener('keydown', e => {
   if(e.key === 'Escape' && bwOpen) return sluitBewoner();
   if(e.key === 'Escape' && $('gordijnPaneel')?.classList.contains('on')) return sluitGordijnen();
   if(e.key === 'Escape' && bvOpen) return sluitBev();
+  if(e.key === 'Escape' && tvOpen) return sluitTv();
   if(e.key === 'Escape' && stOpen) return sluitStof();
   if(e.key === 'Escape' && klOpen) return sluitKlimaat();
   if(e.key === 'Escape' && mdOpen) return sluitMedia();
