@@ -480,6 +480,7 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .tv-kol .st-knop svg { width:20px; height:20px; flex-shrink:0; }
 .tv-kol .st-knop:active { transform:scale(.95); }
 .tv-kol .st-knop.tv-app { min-height:64px; font-size:1.1rem; color:#fff; border-color:transparent; background:var(--tv-kleur); }
+.tv-kol .st-knop.tv-breed { grid-column:1 / -1; min-height:48px; font-size:var(--fs-md); }
 .tv-kol .st-knop i.kl { width:22px; height:8px; border-radius:4px; background:var(--k); }
 .tv-melding { min-height:20px; margin-top:8px; font-size:var(--fs-sm); color:var(--text-muted); }
 .tv-melding.fout { color:var(--red); }
@@ -2237,6 +2238,7 @@ const CONFIG = {
   tvApps: [
     { naam:'Netflix',     appId:'11101200001',   dialId:'Netflix', kleur:'#B20710' },
     { naam:'Videoland',   appId:'3202106024052', kleur:'#C2410C' },          // id uit de appcatalogus van samsung.com/nl; staat niet in de lijst van de Homey-app
+    { naam:'4K-openhaard', youtube:'1XVpodib2gA', kleur:'#8A3B12', icoon:'flame', breed:true },   // YouTube-video (10 uur, geen muziek); andere video? vervang het stuk na watch?v=
     { naam:'YouTube',     appId:'111299001912',  dialId:'YouTube' },
     { naam:'NPO Start',   appId:'3202309032263' },                            // idem
     { naam:'Disney+',     appId:'3201901017640' },
@@ -2455,9 +2457,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '166';
+const DASHBOARD_VERSIE = '167';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'167', datum:'25-12-2026', punten:[ 'The Frame: de knop Zwart is weg. Nieuwe Frames zien die opdracht als wisselen tussen tv en kunst, waardoor de tv juist aanging. Tv aan en Uit (kunst) blijven.', 'Nieuwe knop 4K-openhaard: start een openhaardvideo van 10 uur op YouTube, met knetterend vuur en zonder muziek.' ] },
   { v:'166', datum:'25-12-2026', punten:[ 'The Frame: de knoppen Videoland, NPO Start en HBO Max gebruiken nu de app-nummers uit de huidige Nederlandse appcatalogus van Samsung. De vorige nummers staan daar niet meer in; Videoland startte daardoor niet.', 'The Frame: aparte knoppen Tv aan, Uit (kunst) en Zwart in plaats van één aan/uit-knop. Ze werken ook als Homey de verkeerde status toont. Uit (kunst) vraagt om de instelling "Frame TV support" bij de tv in Homey.', 'De tegel toont "Aan of kunst", omdat Homey het verschil niet kan zien.' ] },
   { v:'165', datum:'25-12-2026', punten:[ 'Nieuwe tegel The Frame (naast Beveiliging): tik erop voor de afstandsbediening van de tv, met aan/uit, geluid, navigatie, zenders, afspelen, bron en kleurtoetsen.', 'Apps starten met één tik: Netflix en Videoland groot bovenaan, daaronder YouTube, NPO Start, Disney+, Prime Video, HBO Max en Spotify. Staat de tv uit, dan gaat hij eerst aan.' ] },
   { v:'164', datum:'24-12-2026', punten:[ 'Weer: het dashboard gebruikt nu het nieuwe weerapparaat "KNMI 2". De oude KNMI-app ververste niet meer, waardoor het huisbeeld bleef hangen op mist.', 'Het zicht van de nieuwe app (in meters) wordt goed omgerekend, zodat mist alleen bij echt slecht zicht verschijnt.' ] },
@@ -2623,7 +2626,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '25-12-2026 12:50';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '25-12-2026 13:10';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -3545,14 +3548,13 @@ function tekenTv(){
   $('tvSub').textContent = weg ? 'Geen reactie' : aan ? 'Aan of kunst' : 'Uit';   // een Frame meldt zich ook in Art Mode als aan; Homey kan het verschil niet zien
   const dis = weg ? 'disabled' : '';
   const k = (key, naam, icoon, extra = '') => `<button class="st-knop" data-tvkey="${key}" data-naam="${esc(naam)}" aria-label="${esc(naam)}" ${dis}>${icoon ? ic(icoon) : ''}${extra}${icoon || extra ? '' : `<span>${esc(naam)}</span>`}</button>`;
-  const app = (a, i) => `<button class="st-knop ${a.kleur ? 'tv-app' : ''}" ${a.kleur ? `style="--tv-kleur:${a.kleur}"` : ''} data-tvapp="${i}" ${dis}><span>${esc(a.naam)}</span></button>`;
+  const app = (a, i) => `<button class="st-knop ${a.kleur ? 'tv-app' : ''} ${a.breed ? 'tv-breed' : ''}" ${a.kleur ? `style="--tv-kleur:${a.kleur}"` : ''} data-tvapp="${i}" ${dis}>${a.icoon ? ic(a.icoon) : ''}<span>${esc(a.naam)}</span></button>`;
   const A = CONFIG.tvApps.map((a, i) => [a, i]), groot = A.filter(([a]) => a.kleur), klein = A.filter(([a]) => !a.kleur);
   const html = `<div class="tv-kolommen">
     <div class="tv-kol">
-      <div class="tv-r3">
+      <div class="tv-r2">
         <button class="st-knop" data-tvdoe="aan" ${dis}>${ic('scherm')}<span>Tv aan</span></button>
-        <button class="st-knop" data-tvdoe="kunst" ${dis}>${ic('palet')}<span>Uit (kunst)</span></button>
-        <button class="st-knop" data-tvdoe="helemaal" ${dis}>${ic('power')}<span>Zwart</span></button></div>
+        <button class="st-knop" data-tvdoe="kunst" ${dis}>${ic('palet')}<span>Uit (kunst)</span></button></div>
       <div class="sec-label">Apps</div>
       <div class="tv-r2">${groot.map(x => app(...x)).join('')}</div>
       <div class="tv-r3">${klein.map(x => app(...x)).join('')}</div>
@@ -3616,15 +3618,12 @@ async function tvKlik(el){
         await tvPauze(1500);
       }
       tvMeld(a.naam + ' starten…');
-      const ok = await opdracht(() => kaartActie(id, 'launch_app', { app_id:{ name:a.lijstNaam || a.naam, appId:a.appId, dialId:a.dialId || '' } }));
+      const ok = await opdracht(() => a.youtube ? kaartActie(id, 'youtube', { videoId:a.youtube })
+        : kaartActie(id, 'launch_app', { app_id:{ name:a.lijstNaam || a.naam, appId:a.appId, dialId:a.dialId || '' } }));
       return tvMeld(ok ? a.naam + ': opdracht verstuurd' : a.naam + ' starten mislukt — zie de melding bovenaan', !ok);
     }
     const doe = el.dataset.tvdoe;
-    if(doe === 'helemaal'){
-      tvMeld('Helemaal uitzetten…');
-      const ok = await opdracht(() => kaartActie(id, 'turn_off_holding_power', { seconds:3 }), () => { C.onoff.value = false; });
-      return tvMeld(ok ? 'Uitzetten verstuurd' : 'Uitzetten mislukt — zie de melding bovenaan', !ok);
-    }
+    // Bewust geen "helemaal uit": nieuwe Frames (2024+) zien een vastgehouden powerknop via het netwerk als wisselen tussen tv en kunst.
     if(doe === 'aan'){
       tvMeld('Tv aanzetten…');
       const ok = await tvAan(id, d);
