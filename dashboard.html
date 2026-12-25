@@ -2238,7 +2238,7 @@ const CONFIG = {
   tvApps: [
     { naam:'Netflix',     appId:'11101200001',   dialId:'Netflix', kleur:'#B20710' },
     { naam:'Videoland',   appId:'3202106024052', kleur:'#C2410C' },          // id uit de appcatalogus van samsung.com/nl; staat niet in de lijst van de Homey-app
-    { naam:'4K-openhaard', youtube:'1XVpodib2gA', kleur:'#8A3B12', icoon:'flame', breed:true },   // YouTube-video (10 uur, geen muziek); andere video? vervang het stuk na watch?v=
+    { naam:'4K-openhaard', youtube:'1XVpodib2gA', lijstNaam:'YouTube', appId:'111299001912', dialId:'YouTube', kleur:'#8A3B12', icoon:'flame', breed:true },   // YouTube-video (10 uur, geen muziek); andere video? vervang het stuk na watch?v=
     { naam:'YouTube',     appId:'111299001912',  dialId:'YouTube' },
     { naam:'NPO Start',   appId:'3202309032263' },                            // idem
     { naam:'Disney+',     appId:'3201901017640' },
@@ -2457,9 +2457,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '167';
+const DASHBOARD_VERSIE = '168';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'168', datum:'25-12-2026', punten:[ 'The Frame: de knop 4K-openhaard deed niets, omdat nieuwe Samsung-tv\'s die manier van starten weigeren. De knop opent nu eerst YouTube en zet daarna de video klaar zoals een telefoon dat doet bij casten. Lukt het niet, dan staat de reden onderin de pop-up.', 'The Frame: de knop Zwart is terug.' ] },
   { v:'167', datum:'25-12-2026', punten:[ 'The Frame: de knop Zwart is weg. Nieuwe Frames zien die opdracht als wisselen tussen tv en kunst, waardoor de tv juist aanging. Tv aan en Uit (kunst) blijven.', 'Nieuwe knop 4K-openhaard: start een openhaardvideo van 10 uur op YouTube, met knetterend vuur en zonder muziek.' ] },
   { v:'166', datum:'25-12-2026', punten:[ 'The Frame: de knoppen Videoland, NPO Start en HBO Max gebruiken nu de app-nummers uit de huidige Nederlandse appcatalogus van Samsung. De vorige nummers staan daar niet meer in; Videoland startte daardoor niet.', 'The Frame: aparte knoppen Tv aan, Uit (kunst) en Zwart in plaats van één aan/uit-knop. Ze werken ook als Homey de verkeerde status toont. Uit (kunst) vraagt om de instelling "Frame TV support" bij de tv in Homey.', 'De tegel toont "Aan of kunst", omdat Homey het verschil niet kan zien.' ] },
   { v:'165', datum:'25-12-2026', punten:[ 'Nieuwe tegel The Frame (naast Beveiliging): tik erop voor de afstandsbediening van de tv, met aan/uit, geluid, navigatie, zenders, afspelen, bron en kleurtoetsen.', 'Apps starten met één tik: Netflix en Videoland groot bovenaan, daaronder YouTube, NPO Start, Disney+, Prime Video, HBO Max en Spotify. Staat de tv uit, dan gaat hij eerst aan.' ] },
@@ -2626,7 +2627,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '25-12-2026 13:10';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '25-12-2026 13:17';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -3552,9 +3553,10 @@ function tekenTv(){
   const A = CONFIG.tvApps.map((a, i) => [a, i]), groot = A.filter(([a]) => a.kleur), klein = A.filter(([a]) => !a.kleur);
   const html = `<div class="tv-kolommen">
     <div class="tv-kol">
-      <div class="tv-r2">
+      <div class="tv-r3">
         <button class="st-knop" data-tvdoe="aan" ${dis}>${ic('scherm')}<span>Tv aan</span></button>
-        <button class="st-knop" data-tvdoe="kunst" ${dis}>${ic('palet')}<span>Uit (kunst)</span></button></div>
+        <button class="st-knop" data-tvdoe="kunst" ${dis}>${ic('palet')}<span>Uit (kunst)</span></button>
+        <button class="st-knop" data-tvdoe="helemaal" ${dis}>${ic('power')}<span>Zwart</span></button></div>
       <div class="sec-label">Apps</div>
       <div class="tv-r2">${groot.map(x => app(...x)).join('')}</div>
       <div class="tv-r3">${klein.map(x => app(...x)).join('')}</div>
@@ -3595,6 +3597,55 @@ async function tvAan(id, d){
   if(ok && !DEMO()) kaartActie(id, 'set_art_mode', { art_mode:'off' }).catch(() => {});
   return ok;
 }
+/* YouTube-video op de tv starten zoals een telefoon dat doet (casten). Nieuwe Samsung-tv's weigeren de kaart "Launch video on YouTube".
+   Dit draait op de Homey zelf via HomeyScript ("Voer code uit"): de browser mag de tv en YouTube niet rechtstreeks aanroepen.
+   Het IP-adres van de tv komt uit de apparaatinstellingen in Homey en staat dus niet in deze code. */
+async function tvCastScript(id, video){
+  const slaap = ms => typeof wait === 'function' ? wait(ms) : new Promise(ok => setTimeout(ok, ms)), YT = 'https://www.youtube.com';
+  let stap = 'tv zoeken';
+  try {
+    const ip = (await Homey.devices.getDevice({ id })).settings.ipaddress;
+    stap = 'YouTube op de tv vinden';
+    let scherm = '';
+    for(let i = 0; i < 6 && !scherm; i++){                                 // het scherm-id is er pas als YouTube draait
+      if(i) await slaap(1500);
+      try {
+        const r = await fetch(`http://${ip}:8080/ws/apps/YouTube`, { headers:{ Origin:YT } });
+        scherm = ((await r.text()).match(/<screenId>([^<]+)</) || [])[1] || '';
+      } catch(e){}
+    }
+    if(!scherm) return 'fout: YouTube op de tv geeft geen scherm-id';
+    stap = 'verbinden met YouTube';
+    const post = async (pad, data, sleutel) => {
+      const r = await fetch(YT + '/api/lounge/' + pad, { method:'POST', body:Object.entries(data).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'),
+        headers:{ Origin:YT, 'Content-Type':'application/x-www-form-urlencoded', ...(sleutel ? { 'X-YouTube-LoungeId-Token':sleutel } : {}) } });
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    };
+    const sleutel = JSON.parse(await post('pairing/get_lounge_token_batch', { screen_ids:scherm })).screens[0].loungeToken;
+    const bind = await post('bc/bind?RID=0&VER=8&CVER=1', { device:'REMOTE_CONTROL', id:'homeydashboard00000000000', name:'Homey', 'mdx-version':3, pairing_type:'cast', app:'android-phone-13.14.55' }, sleutel);
+    const sid = (bind.match(/"c",\s*"([^"]+)"/) || [])[1], gs = (bind.match(/"S",\s*"([^"]+)"/) || [])[1];
+    if(!sid || !gs) return 'fout: YouTube gaf geen sessie';
+    stap = 'video starten';
+    await post(`bc/bind?SID=${encodeURIComponent(sid)}&gsessionid=${encodeURIComponent(gs)}&RID=1&VER=8&CVER=1`,
+      { count:1, req0__sc:'setPlaylist', req0_videoId:video, req0_listId:'', req0_currentTime:0, req0_currentIndex:-1, req0_audioOnly:'false' }, sleutel);
+    return 'ok';
+  } catch(e){ return `fout: ${stap} (${e.message})`; }
+}
+async function tvCast(id, video){
+  if(DEMO()) return 'ok';
+  const uri = 'homey:app:com.athom.homeyscript', kaart = 'runCodeReturnsString_v2';
+  const code = `${tvCastScript.toString()}\nreturn await tvCastScript(${JSON.stringify(id)}, ${JSON.stringify(video)});`;
+  let fout;
+  for(const kid of [`${uri}:${kaart}`, kaart]){
+    try {
+      const res = await homey(`/api/manager/flow/flowcardaction/${encodeURIComponent(uri)}/${encodeURIComponent(kid)}/run`, { method:'POST', body:JSON.stringify({ args:{ code } }), timeout:32000 });
+      const t = res?.tokens?.string ?? res?.returnTokens?.string ?? res?.string ?? res;
+      return typeof t === 'string' ? t : 'verstuurd';
+    } catch(e){ fout = e; if(!/404/.test(e.message)) break; }
+  }
+  return 'fout: ' + (fout.name === 'AbortError' ? 'HomeyScript antwoordt niet' : fout.message);
+}
 async function tvKlik(el){
   const id = tvId(), d = dev(id); if(!d || d.available === false) return;
   if(el.dataset.tvkey){                                                    // toetsen netjes na elkaar, ook bij snel tikken
@@ -3618,12 +3669,20 @@ async function tvKlik(el){
         await tvPauze(1500);
       }
       tvMeld(a.naam + ' starten…');
-      const ok = await opdracht(() => a.youtube ? kaartActie(id, 'youtube', { videoId:a.youtube })
-        : kaartActie(id, 'launch_app', { app_id:{ name:a.lijstNaam || a.naam, appId:a.appId, dialId:a.dialId || '' } }));
+      const ok = await opdracht(() => kaartActie(id, 'launch_app', { app_id:{ name:a.lijstNaam || a.naam, appId:a.appId, dialId:a.dialId || '' } }));
+      if(ok && a.youtube){                                                 // YouTube staat aan; nu de video erin zetten
+        tvMeld('YouTube geopend, video starten…'); await tvPauze(5000);
+        const uit = await tvCast(id, a.youtube);
+        return tvMeld(/^fout/.test(uit) ? a.naam + ' mislukt — ' + uit.replace(/^fout: /, '') : a.naam + ' gestart', /^fout/.test(uit));
+      }
       return tvMeld(ok ? a.naam + ': opdracht verstuurd' : a.naam + ' starten mislukt — zie de melding bovenaan', !ok);
     }
     const doe = el.dataset.tvdoe;
-    // Bewust geen "helemaal uit": nieuwe Frames (2024+) zien een vastgehouden powerknop via het netwerk als wisselen tussen tv en kunst.
+    if(doe === 'helemaal'){                                                // let op: Frames vanaf 2024 zien dit als wisselen tussen tv en kunst
+      tvMeld('Helemaal uitzetten…');
+      const ok = await opdracht(() => kaartActie(id, 'turn_off_holding_power', { seconds:3 }), () => { C.onoff.value = false; });
+      return tvMeld(ok ? 'Uitzetten verstuurd' : 'Uitzetten mislukt — zie de melding bovenaan', !ok);
+    }
     if(doe === 'aan'){
       tvMeld('Tv aanzetten…');
       const ok = await tvAan(id, d);
