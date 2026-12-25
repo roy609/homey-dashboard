@@ -2238,7 +2238,7 @@ const CONFIG = {
   tvApps: [
     { naam:'Netflix',     appId:'11101200001',   dialId:'Netflix', kleur:'#B20710' },
     { naam:'Videoland',   appId:'3202106024052', kleur:'#C2410C' },          // id uit de appcatalogus van samsung.com/nl; staat niet in de lijst van de Homey-app
-    { naam:'4K-openhaard', youtube:'1XVpodib2gA', lijstNaam:'YouTube', appId:'111299001912', dialId:'YouTube', kleur:'#8A3B12', icoon:'flame', breed:true },   // YouTube-video (10 uur, geen muziek); andere video? vervang het stuk na watch?v=
+    { naam:'4K-openhaard', youtube:'w3j6dMm1-fU', lijstNaam:'YouTube', appId:'111299001912', dialId:'YouTube', kleur:'#8A3B12', icoon:'flame', breed:true },   // YouTube-video; andere video? vervang het stuk na watch?v=
     { naam:'YouTube',     appId:'111299001912',  dialId:'YouTube' },
     { naam:'NPO Start',   appId:'3202309032263' },                            // idem
     { naam:'Disney+',     appId:'3201901017640' },
@@ -2457,9 +2457,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '168';
+const DASHBOARD_VERSIE = '169';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'169', datum:'25-12-2026', punten:[ 'The Frame: de knop 4K-openhaard start nu een andere openhaardvideo.' ] },
   { v:'168', datum:'25-12-2026', punten:[ 'The Frame: de knop 4K-openhaard deed niets, omdat nieuwe Samsung-tv\'s die manier van starten weigeren. De knop opent nu eerst YouTube en zet daarna de video klaar zoals een telefoon dat doet bij casten. Lukt het niet, dan staat de reden onderin de pop-up.', 'The Frame: de knop Zwart is terug.' ] },
   { v:'167', datum:'25-12-2026', punten:[ 'The Frame: de knop Zwart is weg. Nieuwe Frames zien die opdracht als wisselen tussen tv en kunst, waardoor de tv juist aanging. Tv aan en Uit (kunst) blijven.', 'Nieuwe knop 4K-openhaard: start een openhaardvideo van 10 uur op YouTube, met knetterend vuur en zonder muziek.' ] },
   { v:'166', datum:'25-12-2026', punten:[ 'The Frame: de knoppen Videoland, NPO Start en HBO Max gebruiken nu de app-nummers uit de huidige Nederlandse appcatalogus van Samsung. De vorige nummers staan daar niet meer in; Videoland startte daardoor niet.', 'The Frame: aparte knoppen Tv aan, Uit (kunst) en Zwart in plaats van één aan/uit-knop. Ze werken ook als Homey de verkeerde status toont. Uit (kunst) vraagt om de instelling "Frame TV support" bij de tv in Homey.', 'De tegel toont "Aan of kunst", omdat Homey het verschil niet kan zien.' ] },
@@ -2627,7 +2628,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '25-12-2026 13:17';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '25-12-2026 13:22';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
