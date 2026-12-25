@@ -2236,12 +2236,12 @@ const CONFIG = {
   // Tv-apps: naam + app-id van Samsung. Alleen apps die op de tv zijn geïnstalleerd starten echt.
   tvApps: [
     { naam:'Netflix',     appId:'11101200001',   dialId:'Netflix', kleur:'#B20710' },
-    { naam:'Videoland',   appId:'3201810017074', kleur:'#C2410C' },          // eigen app-id: staat niet in de lijst van de Homey-app
+    { naam:'Videoland',   appId:'3202106024052', kleur:'#C2410C' },          // id uit de appcatalogus van samsung.com/nl; staat niet in de lijst van de Homey-app
     { naam:'YouTube',     appId:'111299001912',  dialId:'YouTube' },
-    { naam:'NPO Start',   appId:'3201706014250' },                            // idem
+    { naam:'NPO Start',   appId:'3202309032263' },                            // idem
     { naam:'Disney+',     appId:'3201901017640' },
     { naam:'Prime Video', appId:'3201910019365', lijstNaam:'Prime Video 2' },
-    { naam:'HBO Max',     appId:'3201601007230' },
+    { naam:'HBO Max',     appId:'3202311033168' },
     { naam:'Spotify',     appId:'3201606009684', dialId:'com.spotify.Spotify' },
   ],
   // Beveiliging: het dashboard zet alleen Heimdall; de flow "*Alarm Heimdal" zet Eufy mee.
@@ -2455,9 +2455,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '165';
+const DASHBOARD_VERSIE = '166';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'166', datum:'25-12-2026', punten:[ 'The Frame: de knoppen Videoland, NPO Start en HBO Max gebruiken nu de app-nummers uit de huidige Nederlandse appcatalogus van Samsung. De vorige nummers staan daar niet meer in; Videoland startte daardoor niet.', 'The Frame: aparte knoppen Tv aan, Uit (kunst) en Zwart in plaats van één aan/uit-knop. Ze werken ook als Homey de verkeerde status toont. Uit (kunst) vraagt om de instelling "Frame TV support" bij de tv in Homey.', 'De tegel toont "Aan of kunst", omdat Homey het verschil niet kan zien.' ] },
   { v:'165', datum:'25-12-2026', punten:[ 'Nieuwe tegel The Frame (naast Beveiliging): tik erop voor de afstandsbediening van de tv, met aan/uit, geluid, navigatie, zenders, afspelen, bron en kleurtoetsen.', 'Apps starten met één tik: Netflix en Videoland groot bovenaan, daaronder YouTube, NPO Start, Disney+, Prime Video, HBO Max en Spotify. Staat de tv uit, dan gaat hij eerst aan.' ] },
   { v:'164', datum:'24-12-2026', punten:[ 'Weer: het dashboard gebruikt nu het nieuwe weerapparaat "KNMI 2". De oude KNMI-app ververste niet meer, waardoor het huisbeeld bleef hangen op mist.', 'Het zicht van de nieuwe app (in meters) wordt goed omgerekend, zodat mist alleen bij echt slecht zicht verschijnt.' ] },
   { v:'163', datum:'20-12-2026', punten:[ 'Netwerk: de lijst met verbonden apparaten gaf een foutmelding (HTTP 500). De lijst wordt nu op een andere manier bij de Asus-app opgehaald.' ] },
@@ -2622,7 +2623,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '25-12-2026 00:44';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '25-12-2026 12:50';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -3147,9 +3148,8 @@ function tegelHtml(t){
     if(fout && !/^(none|no_error|geen)$/i.test(fout)) { staat = 'Storing'; klasse += ' storing'; }
     rechts = `<div class="pwr">${ic('rechts')}</div>`;
   } else if(t.soort === 'tv'){
-    const aan = cap(d,'onoff') === true, vol = cap(d,'volume_set');
-    if(aan) klasse += ' on';
-    staat = !aan ? 'Uit' : cap(d,'volume_mute') === true ? 'Aan · gedempt' : 'Aan' + (typeof vol === 'number' ? ` · vol. ${Math.round(vol * 100)}` : '');
+    const aan = cap(d,'onoff') === true;
+    staat = !aan ? 'Uit' : 'Aan of kunst';                    // Homey ziet het verschil niet
     rechts = `<div class="pwr">${ic('rechts')}</div>`;
   } else if(t.soort === 'status'){
     klasse += ' readonly';
@@ -3531,6 +3531,7 @@ async function stofActie(actie){
    Toetsen en apps gaan via de actiekaarten van het apparaat (send_key, launch_app); aan/uit en geluid via de capabilities.
 ═════════════════════════════════════════════ */
 let tvOpen = false, tvHtml = '', tvRij = Promise.resolve(), tvWacht = 0, tvBezig = false, tvMeldT;
+const tvPauze = ms => DEMO() ? null : new Promise(ok => setTimeout(ok, ms));
 const TV_START_MS = 8000;                       // tv stond uit: zo lang wachten voordat de app wordt gestart
 const tvId = () => CONFIG.tegels.find(t => t.soort === 'tv')?.id;
 function tvMeld(tekst, fout){
@@ -3541,17 +3542,17 @@ function tekenTv(){
   if(!tvOpen || mdSleept) return;
   const d = dev(tvId()); if(!d) return sluitTv();
   const weg = d.available === false, aan = cap(d,'onoff') === true, stil = cap(d,'volume_mute') === true, vol = Math.round((cap(d,'volume_set') || 0) * 100);
-  $('tvSub').textContent = weg ? 'Geen reactie' : aan ? 'Staat aan' : 'Staat uit';
-  $('tvIcoon').className = 'ico' + (aan && !weg ? ' amber' : '');
+  $('tvSub').textContent = weg ? 'Geen reactie' : aan ? 'Aan of kunst' : 'Uit';   // een Frame meldt zich ook in Art Mode als aan; Homey kan het verschil niet zien
   const dis = weg ? 'disabled' : '';
   const k = (key, naam, icoon, extra = '') => `<button class="st-knop" data-tvkey="${key}" data-naam="${esc(naam)}" aria-label="${esc(naam)}" ${dis}>${icoon ? ic(icoon) : ''}${extra}${icoon || extra ? '' : `<span>${esc(naam)}</span>`}</button>`;
   const app = (a, i) => `<button class="st-knop ${a.kleur ? 'tv-app' : ''}" ${a.kleur ? `style="--tv-kleur:${a.kleur}"` : ''} data-tvapp="${i}" ${dis}><span>${esc(a.naam)}</span></button>`;
   const A = CONFIG.tvApps.map((a, i) => [a, i]), groot = A.filter(([a]) => a.kleur), klein = A.filter(([a]) => !a.kleur);
   const html = `<div class="tv-kolommen">
     <div class="tv-kol">
-      <div class="tv-r2">
-        <button class="st-knop ${aan ? 'on' : ''}" data-tvdoe="power" ${dis}>${ic('power')}<span>${aan ? 'Uitzetten' : 'Aanzetten'}</span></button>
-        <button class="st-knop" data-tvdoe="helemaal" ${dis}>${ic('power')}<span>Helemaal uit</span></button></div>
+      <div class="tv-r3">
+        <button class="st-knop" data-tvdoe="aan" ${dis}>${ic('scherm')}<span>Tv aan</span></button>
+        <button class="st-knop" data-tvdoe="kunst" ${dis}>${ic('palet')}<span>Uit (kunst)</span></button>
+        <button class="st-knop" data-tvdoe="helemaal" ${dis}>${ic('power')}<span>Zwart</span></button></div>
       <div class="sec-label">Apps</div>
       <div class="tv-r2">${groot.map(x => app(...x)).join('')}</div>
       <div class="tv-r3">${klein.map(x => app(...x)).join('')}</div>
@@ -3579,6 +3580,19 @@ function tekenTv(){
 }
 function openTv(){ tvOpen = true; tvHtml = ''; tvMeld(''); $('tvPaneel').classList.add('on'); tekenTv(); $('tvInhoud').scrollTop = 0; }
 function sluitTv(){ tvOpen = false; $('tvPaneel').classList.remove('on'); }
+/* Aan: wekken via het netwerk (als hij echt uit staat) en Home indrukken: dat haalt een Frame uit Art Mode. Geen wisselopdracht,
+   dus het werkt ook als de status in Homey niet klopt. Nieuwere modellen openen met Home soms het kunstmenu; daarom daarna nog
+   "Art Mode uit" op de achtergrond. Daar wachten we niet op: is Art Mode al uit, dan antwoordt de tv niet (Homey wacht dan 10 s). */
+async function tvAan(id, d){
+  if(cap(d,'onoff') !== true){
+    if(!await opdracht(() => zetCap(id, 'onoff', true), () => { d.capabilitiesObj.onoff.value = true; })) return false;
+    await tvPauze(TV_START_MS);
+  }
+  const ok = await opdracht(() => kaartActie(id, 'send_key', { key:{ id:'KEY_HOME', name:'Home' } }));
+  await tvPauze(1500);
+  if(ok && !DEMO()) kaartActie(id, 'set_art_mode', { art_mode:'off' }).catch(() => {});
+  return ok;
+}
 async function tvKlik(el){
   const id = tvId(), d = dev(id); if(!d || d.available === false) return;
   if(el.dataset.tvkey){                                                    // toetsen netjes na elkaar, ook bij snel tikken
@@ -3598,8 +3612,8 @@ async function tvKlik(el){
       const a = CONFIG.tvApps[+el.dataset.tvapp];
       if(cap(d,'onoff') !== true){
         tvMeld('Tv aanzetten, daarna ' + a.naam + ' starten…');
-        if(!await opdracht(() => zetCap(id, 'onoff', true), () => { C.onoff.value = true; })) return tvMeld('Aanzetten mislukt — zie de melding bovenaan', true);
-        if(!DEMO()) await new Promise(ok => setTimeout(ok, TV_START_MS));
+        if(!await tvAan(id, d)) return tvMeld('Aanzetten mislukt — zie de melding bovenaan', true);
+        await tvPauze(1500);
       }
       tvMeld(a.naam + ' starten…');
       const ok = await opdracht(() => kaartActie(id, 'launch_app', { app_id:{ name:a.lijstNaam || a.naam, appId:a.appId, dialId:a.dialId || '' } }));
@@ -3611,9 +3625,22 @@ async function tvKlik(el){
       const ok = await opdracht(() => kaartActie(id, 'turn_off_holding_power', { seconds:3 }), () => { C.onoff.value = false; });
       return tvMeld(ok ? 'Uitzetten verstuurd' : 'Uitzetten mislukt — zie de melding bovenaan', !ok);
     }
-    const veld = doe === 'mute' ? 'volume_mute' : 'onoff', nieuw = cap(d, veld) !== true;
-    const ok = await opdracht(() => zetCap(id, veld, nieuw), () => { C[veld].value = nieuw; });
-    tvMeld(ok ? (doe === 'mute' ? (nieuw ? 'Geluid gedempt' : 'Geluid weer aan') : nieuw ? 'Aanzetten verstuurd' : 'Uitzetten verstuurd') : 'Mislukt — zie de melding bovenaan', !ok);
+    if(doe === 'aan'){
+      tvMeld('Tv aanzetten…');
+      const ok = await tvAan(id, d);
+      return tvMeld(ok ? 'Aanzetten verstuurd' : 'Aanzetten mislukt — zie de melding bovenaan', !ok);
+    }
+    if(doe === 'kunst'){
+      tvMeld('Naar kunst…');
+      let fout = null;
+      if(!DEMO()){ try { await kaartActie(id, 'set_art_mode', { art_mode:'on' }); snelVerversen(); } catch(e){ fout = e; } }
+      return tvMeld(!fout ? 'De tv toont kunst' : /not supported|niet ondersteund/i.test(fout.message) ? 'Zet in Homey bij de tv "Frame TV support" aan (Geavanceerde instellingen)'
+        : fout.name === 'AbortError' || /did not answer|antwoord/i.test(fout.message) ? 'De tv antwoordt niet: hij toont al kunst of staat helemaal uit'
+        : 'Kunst tonen mislukt: ' + fout.message, !!fout);
+    }
+    const nieuw = cap(d, 'volume_mute') !== true;
+    const ok = await opdracht(() => zetCap(id, 'volume_mute', nieuw), () => { C.volume_mute.value = nieuw; });
+    tvMeld(ok ? (nieuw ? 'Geluid gedempt' : 'Geluid weer aan') : 'Mislukt — zie de melding bovenaan', !ok);
   } finally { tvBezig = false; }
 }
 
