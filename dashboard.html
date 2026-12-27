@@ -2400,7 +2400,7 @@ const CONFIG = {
   // Regen: verwachting per 5 minuten (komende 2 uur) en radarbeeld van Buienradar
   regen: { lat:51.89, lon:5.90, plaats:'Bemmel' },
   // Pakjes: apparaat "Pakjes" van de app Parcel Tracker (leeg = automatisch het apparaat met parcels_active)
-  pakjes: { id:'f6d1803c-bb0a-40b7-aa34-e602d3d9b408', voor:['Roy','Beau'] },
+  pakjes: { id:'f6d1803c-bb0a-40b7-aa34-e602d3d9b408', voor:'bewoners' },   // voor: 'bewoners' = voornamen van de Homey-gebruikers, of een vaste lijst
   // Kerst: variabele "Kerst Flows" (aan = 's avonds de kerstbeelden van het huis)
   stijl: 'mokka',   // vormgeving: 'mokka' = warm bruin glas met brons/goud; '' = de oorspronkelijke blauwgrijze stijl
   kerst: { var:'0ca37567-f5aa-4c86-b307-60479d76a1b9', stijl:'elegance',   // stijl: elegance = Christmas Elegance (zwart & goud); a = warm wit, b = rood/groen, c = goud
@@ -2457,9 +2457,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '169';
+const DASHBOARD_VERSIE = '170';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'170', datum:'27-12-2026', punten:[ 'Pakjes: de knoppen "Voor wie" halen de namen nu uit de Homey-gebruikers in plaats van uit een vaste lijst.' ] },
   { v:'169', datum:'25-12-2026', punten:[ 'The Frame: de knop 4K-openhaard start nu een andere openhaardvideo.' ] },
   { v:'168', datum:'25-12-2026', punten:[ 'The Frame: de knop 4K-openhaard deed niets, omdat nieuwe Samsung-tv\'s die manier van starten weigeren. De knop opent nu eerst YouTube en zet daarna de video klaar zoals een telefoon dat doet bij casten. Lukt het niet, dan staat de reden onderin de pop-up.', 'The Frame: de knop Zwart is terug.' ] },
   { v:'167', datum:'25-12-2026', punten:[ 'The Frame: de knop Zwart is weg. Nieuwe Frames zien die opdracht als wisselen tussen tv en kunst, waardoor de tv juist aanging. Tv aan en Uit (kunst) blijven.', 'Nieuwe knop 4K-openhaard: start een openhaardvideo van 10 uur op YouTube, met knetterend vuur en zonder muziek.' ] },
@@ -2594,9 +2595,9 @@ const WIJZIGINGEN = [
   { v:'69', datum:'28-10-2026', punten:[
     'Kaart "Beweging" toont welke zones actief zijn; een tik opent alle zones per verdieping, met beweging nu of hoe lang het rustig is.' ] },
   { v:'68', datum:'28-10-2026', punten:[
-    'Tik op een rondje (Roy of Beau) om thuis/weg en wakker/slaapt zelf aan te passen.' ] },
+    'Tik op het rondje van een bewoner om thuis/weg en wakker/slaapt zelf aan te passen.' ] },
   { v:'67', datum:'28-10-2026', punten:[
-    'Naast "Hoofddashboard" staan nu rondjes met de foto\'s van Roy en Beau, met hun status uit de Homey-app: groene rand = thuis, grijs = weg, maantje = slaapt, zonnetje = wakker.' ] },
+    'Naast "Hoofddashboard" staan nu rondjes met de foto\'s van de bewoners, met hun status uit de Homey-app: groene rand = thuis, grijs = weg, maantje = slaapt, zonnetje = wakker.' ] },
   { v:'66', datum:'28-10-2026', punten:[
     'Stofzuiger opent nu als pop-up.',
     'Kies stofzuigen, dweilen of beide, de ruimte, grondigheid, zuigkracht en waterstand; daarna Start, Pauze/Hervat, Stop of Naar dock.' ] },
@@ -6731,9 +6732,18 @@ function behoudFocus(fn){
   fn();
   if(id){ const n = $(id); if(n && n !== f){ n.value = v; n.focus(); try { if(a != null) n.setSelectionRange(a, e); } catch(x){} } }
 }
+/* Voor wie: 'bewoners' = voornamen van de Homey-gebruikers (zonder gasten/uitgeschakeld, eigenaar eerst); anders een vaste lijst */
+function pakjeVoorWie(){
+  const v = CONFIG.pakjes?.voor;
+  if(Array.isArray(v)) return v;
+  if(v !== 'bewoners' || !BEWONERS) return [];
+  return [...new Set(Object.values(BEWONERS).filter(u => u && u.enabled !== false && u.role !== 'guest')
+    .sort((a, b) => (b.role === 'owner') - (a.role === 'owner') || String(a.name).localeCompare(String(b.name), 'nl'))
+    .map(u => String(u.name || '').trim().split(/\s+/)[0]).filter(Boolean))];
+}
 function tekenPakjePaneel(){ behoudFocus(tekenPakjePaneelNu); }
 function tekenPakjePaneelNu(){
-  const d = pakjesDev(), n = k => Number(cap(d, k)) || 0, voor = (CONFIG.pakjes?.voor) || [];
+  const d = pakjesDev(), n = k => Number(cap(d, k)) || 0, voor = pakjeVoorWie();
   if(pkVoor == null) pkVoor = '';
   $('pkSub').textContent = d ? (n('parcels_active') ? `${n('parcels_active')} onderweg` : 'Niets onderweg') : 'Apparaat "Pakjes" niet gevonden in Homey';
   const teller = (w, t, aan) => `<div class="${aan && w ? 'aan' : ''}"><b>${w}</b><small>${t}</small></div>`;
