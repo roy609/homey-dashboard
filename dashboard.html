@@ -524,6 +524,28 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .cam-groot-kop .cam-tijd { font-weight:500; font-size:var(--fs-sm); color:var(--text-muted); }
 .cam-slots { font-size:11px; opacity:.75; font-weight:400; }
 .cam-slots.fout { color:var(--red); opacity:1; white-space:normal; }
+#camGrootBeeld { position:absolute; inset:0; display:grid; place-items:center; }
+#camGrootBeeld.oud img { opacity:.35; filter:grayscale(.6); }
+#camVideo { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#05070A; opacity:0; transition:opacity .3s; pointer-events:none; }
+#camVideo.speelt { opacity:1; }
+.cam-groot .cam-beeld.groot { max-height:calc(94vh - 190px); width:100%; }
+.cam-stand { position:absolute; left:12px; bottom:12px; right:12px; display:flex; gap:8px; flex-wrap:wrap; pointer-events:none; }
+.cam-stand span { background:rgba(5,7,10,.8); color:#fff; font-size:var(--fs-sm); font-weight:600; padding:6px 12px; border-radius:100px; display:inline-flex; align-items:center; gap:8px; max-width:100%; }
+.cam-stand .live i { width:9px; height:9px; border-radius:50%; background:#F2545B; animation:camlive 1.4s infinite; }
+.cam-stand .wacht i { width:12px; height:12px; border-radius:50%; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; animation:camdraai .8s linear infinite; }
+.cam-stand .fout { background:rgba(120,25,30,.92); border-radius:12px; font-weight:500; }
+@keyframes camlive { 50% { opacity:.25; } } @keyframes camdraai { to { transform:rotate(360deg); } }
+.cam-knoppen { display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px 12px; align-items:center; }
+.cam-knoppen .st-knop { padding:0 14px; font-size:var(--fs-sm); }
+.cam-knoppen .st-knop svg { width:18px; height:18px; }
+.cam-knoppen .st-knop.live { background:var(--green); border-color:var(--green); color:#06210F; }
+.cam-knoppen .st-knop.stopt { background:var(--red-dim); border-color:var(--red); color:var(--red); }
+.cam-knoppen .groep { display:inline-flex; gap:4px; } .cam-knoppen .groep .st-knop { padding:0 11px; }
+.cam-knoppen .kopje { font-size:var(--fs-sm); color:var(--text-muted); margin:0 2px 0 6px; }
+.cam-melding.pakket { background:linear-gradient(90deg, rgba(74,158,255,.3), var(--blue-dim)); }
+.st-weetjes { display:grid; grid-template-columns:repeat(auto-fit,minmax(105px,1fr)); gap:6px; }
+.st-weetjes div { background:var(--bg-inset); border-radius:10px; padding:8px 10px; font-size:var(--fs-micro); color:var(--text-muted); }
+.st-weetjes b { display:block; font-size:var(--fs-md); color:var(--text-primary); }
 #achterSvg { stroke:none; }
 #achterSvg { width:100%; height:auto; display:block; }
 #achterSvg .f-weer { font-size:30px; font-weight:600; fill:rgba(255,255,255,.85); paint-order:stroke; stroke:rgba(0,0,0,.45); stroke-width:5px; }
@@ -1896,7 +1918,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
   <section class="page" id="page-camera">
     <div class="statusbar"><h1>Camera's</h1><span class="pill" id="camStand"><i></i><span>–</span></span></div>
     <div class="cam-grid" id="camGrid"></div>
-    <p class="cam-noot">De eufy-app geeft geen doorlopende video aan Homey, maar het beeld van de laatste gebeurtenis (beweging of persoon). Zodra er een nieuw beeld is, verschijnt het hier vanzelf; met "Nieuw beeld" vraag je er zelf een op (dat kan enkele seconden duren). Tik op een camera voor groot beeld.</p>
+    <p class="cam-noot">Je ziet het beeld van de laatste gebeurtenis. Tik op een camera voor livebeeld, een nieuwe momentopname en de overige knoppen. Livebeeld en momentopnamen maken de camera wakker en kosten bij een accucamera stroom.</p>
   </section>
 </main>
 
@@ -1905,7 +1927,8 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
     <div class="cam-melding" id="camMelding" hidden></div>
     <div class="cam-groot-kop"><span id="camGrootNaam">Camera</span><span class="cam-tijd" id="camGrootTijd"></span><span id="camGrootSnap"></span>
       <button class="lp-knop" data-cam-sluit="1" aria-label="Sluiten"><span class="ic" data-icon="kruis"></span></button></div>
-    <div class="cam-beeld groot" id="camGrootBeeld"></div>
+    <div class="cam-beeld groot"><div id="camGrootBeeld"></div><video id="camVideo" autoplay muted playsinline></video><div class="cam-stand" id="camStandLabel"></div></div>
+    <div class="cam-knoppen" id="camKnoppen"></div>
   </div>
 </div>
 
@@ -2113,7 +2136,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
   <div class="modal lp" role="dialog" aria-label="Stofzuiger">
     <div class="lp-kop">
       <div class="ico green" data-icon="vacuum"></div>
-      <div class="grow"><h2>Robotstofzuiger</h2><div class="card-sub" id="stSub"></div></div>
+      <div class="grow"><h2>Stofzuiger</h2><div class="card-sub" id="stSub"></div></div>
       <button class="lp-knop" data-st-sluit="1" aria-label="Sluiten" data-icon="kruis"></button>
     </div>
     <div class="lp-lijst st-lijst" id="stLijst"></div>
@@ -2228,7 +2251,7 @@ const CONFIG = {
     { id:'4ec3c682-f4d9-41a3-9939-9eba9652ab89', naam:'De deur uit',     soort:'schakelaar', icoon:'door' },
     { id:'db1057e0-0d95-4c63-ac55-626ad61779bd', naam:'Thuiswerken Roy', soort:'schakelaar', icoon:'laptop' },
     { id:'75d83bdd-6e22-4e11-8d12-51328495fd64', naam:'Visite',          soort:'schakelaar', icoon:'users' },
-    { id:'4e5db254-7e95-4884-ba36-537fe6029ff3', naam:'Stofzuiger',      soort:'stofzuiger', icoon:'vacuum' },   // "Robotstofzuiger" (eufy)
+    { id:'7cf9b542-e5bc-4a57-81a7-99003057cc33', naam:'Stofzuiger',      soort:'stofzuiger', icoon:'vacuum' },   // app Anker Eufy
     { id:'gordijnen',                            naam:'Gordijnen',       soort:'gordijnen',  icoon:'blinds' },    // opent de gordijnen in een pop-up
     { id:'beveiliging',                          naam:'Beveiliging',     soort:'beveiliging', icoon:'schild' },   // alarm (Heimdall) + deuren/ramen
     { id:'1c839519-0264-408b-bf5e-6b68ac9830b2', naam:'The Frame',       soort:'tv',         icoon:'scherm' },    // Samsung-tv (app Samsung SmartTV); opent de afstandsbediening
@@ -2246,10 +2269,10 @@ const CONFIG = {
     { naam:'HBO Max',     appId:'3202311033168' },
     { naam:'Spotify',     appId:'3201606009684', dialId:'com.spotify.Spotify' },
   ],
-  // Beveiliging: het dashboard zet alleen Heimdall; de flow "*Alarm Heimdal" zet Eufy mee.
+  // Beveiliging: het dashboard zet alleen Heimdall; de flow "*Alarm Heimdal" zet de camera's mee (de Homebase zelf niet).
   beveiliging: {
     heimdall: '35526868-ac1d-4697-826a-965d616bd07b',     // Surveillance (Heimdall)
-    eufy:     'b55b76f7-b0c6-48ae-ae25-15c0ca2d3296',     // Homebase 3 (alleen tonen)
+    eufy:     '12fba6f3-abd9-416c-aa64-0247abd75685',     // Homebase 3 (alleen tonen)
     standen:  [ { id:'partially_armed', label:'Thuis', icoon:'home', uitleg:'Deels ingeschakeld' },
                 { id:'armed',           label:'Weg',   icoon:'deurUit', uitleg:'Ingeschakeld' },
                 { id:'disarmed',        label:'Uit',   icoon:'power', uitleg:'Uitgeschakeld' } ],
@@ -2339,18 +2362,22 @@ const CONFIG = {
       { naam:'Kerstmuziek',     id:'4jrvwHGB6ukJMhJOIUJADX', image:'https://mosaic.scdn.co/640/ab67616d00001e0222344edc74789f8aec99cf66ab67616d00001e02af0aff7f601df9ed6d2d531dab67616d00001e02b0e67635ab4a1bc52847cfc2ab67616d00001e02fcf0b137adcf4f1338b434d4' },
     ],
   },
-  // Pop-up met het camerabeeld bij een melding van een eufy-camera of de deurbel.
-  // Soorten: aanbellen, persoon, beweging, dier, voertuig, geluid, huilen
+  // Pop-up met het camerabeeld bij een melding van een camera of de deurbel (app Anker Eufy).
+  // Soorten: aanbellen, pakket, persoon, beweging, dier, voertuig, geluid, huilen
   cameraMeldingen: {
     aan: true,
-    sluitNaSec: 60,                 // pop-up sluit vanzelf na zoveel seconden (tik ergens om eerder te sluiten)
+    sluitNaSec: 60,                 // pop-up sluit vanzelf na zoveel seconden
+    liveSluitNaSec: 150,            // idem zolang er livebeeld loopt of iemand een knop heeft gebruikt
     rustSec: 45,                    // zelfde camera niet vaker dan eens per zoveel seconden (aanbellen gaat altijd voor)
-    snapshotBijAanbellen: true,     // bij aanbellen meteen een nieuw beeld laten maken (eufy geeft bij aanbellen zelf geen beeld)
+    snelSec: 2,                     // deurbel zo vaak nakijken (de andere camera's half zo vaak); eufy-meldingen blijven ca. 30 s staan
+    beeldWachtSec: 20,              // zo lang wachten op het nieuwe gebeurtenisbeeld
     perCamera: {
-      'ce27dfac-b72d-4e66-9e02-a7d7091c0be9': ['aanbellen','persoon','beweging','dier','voertuig'],   // Deurbel 2
-      'e1567935-2b7f-42b1-bf6d-c891bb57ade2': ['persoon','huilen','geluid'],                          // Woonkamer (binnen: geen gewone beweging)
-      '6f3b6527-77ac-4a65-adac-d3a06d192b8e': ['persoon','beweging','dier','voertuig'],               // Camera achtertuin
+      'e1befd2d-404c-4d5e-9291-6711fc00b816': ['aanbellen','pakket','persoon','beweging','dier','voertuig'],   // Deurbel
+      'b23626e8-e21d-494f-8fb0-a0307f820b10': ['persoon','huilen','geluid'],                                    // Woonkamer (binnen: geen gewone beweging)
+      'e5990b0c-ecab-47af-b529-f46b41ccf6b8': ['persoon','beweging','dier','voertuig'],                         // Achtertuin
     },
+    liveBij:     { 'e1befd2d-404c-4d5e-9291-6711fc00b816': ['aanbellen'] },   // hierbij start het livebeeld vanzelf (deurbel hangt aan netstroom; camera's op accu alleen met een tik)
+    snapshotBij: { 'e1befd2d-404c-4d5e-9291-6711fc00b816': ['aanbellen'] },   // geen livebeeld én geen nieuw beeld? Dan zelf een momentopname maken
   },
   // Klimaatpaneel (tik op "Klimaat" linksboven): alle apparaten voor verwarmen en koelen, per ruimte
   // tado-airco's: tado wacht na de laatste wijziging nog ca. 7 s voordat hij doorstuurt (zodat je meerdere dingen kunt instellen)
@@ -2394,7 +2421,7 @@ const CONFIG = {
       { id:'0f76364a-ceea-4f03-8fef-c7c2c2daf79b', soort:'deur', naam:'Schuurtje', x:755, y:215 },
       { id:'a84f128a-a655-4c1b-bf90-479876315fcc', soort:'deur', naam:'Achterdeur', x:975, y:195 },
       { id:'ecdfa27d-22f0-4ceb-a4d1-226732cee970', soort:'beweging', naam:'Overkapping', x:175, y:560 },
-      { id:'6f3b6527-77ac-4a65-adac-d3a06d192b8e', soort:'camera', naam:'Camera', x:1290, y:55 },
+      { id:'e5990b0c-ecab-47af-b529-f46b41ccf6b8', soort:'camera', naam:'Camera', x:1290, y:55 },
     ],
   },
   // Regen: verwachting per 5 minuten (komende 2 uur) en radarbeeld van Buienradar
@@ -2457,9 +2484,14 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '170';
+const DASHBOARD_VERSIE = '171';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'171', datum:'28-12-2026', punten:[ 'Camera\'s, deurbel, Homebase en stofzuiger werken nu via de nieuwe Homey-app Anker Eufy.',
+    'Bij aanbellen of beweging wacht de pop-up op het nieuwe beeld en toont niet meer het vorige alsof het nieuw is. De deurbel wordt elke 2 seconden nagekeken in plaats van elke 8.',
+    'Livebeeld: bij aanbellen start het vanzelf, bij de andere camera\'s met de knop Live. Lukt live niet, dan maakt de deurbel een momentopname en staat de reden in beeld.',
+    'Nieuwe knoppen bij een camera: meldingen een uur stil, spotlight, camera draaien en een spraakbericht bij de deurbel. Pakketten bij de deur geven een melding.',
+    'Stofzuiger: kies tot drie ruimtes tegelijk, plus stofbak legen en dweilen wassen of drogen. Ook de laatste beurt en de gebruiksuren van filter en borstels staan erbij.' ] },
   { v:'170', datum:'27-12-2026', punten:[ 'Pakjes: de knoppen "Voor wie" halen de namen nu uit de Homey-gebruikers in plaats van uit een vaste lijst.' ] },
   { v:'169', datum:'25-12-2026', punten:[ 'The Frame: de knop 4K-openhaard start nu een andere openhaardvideo.' ] },
   { v:'168', datum:'25-12-2026', punten:[ 'The Frame: de knop 4K-openhaard deed niets, omdat nieuwe Samsung-tv\'s die manier van starten weigeren. De knop opent nu eerst YouTube en zet daarna de video klaar zoals een telefoon dat doet bij casten. Lukt het niet, dan staat de reden onderin de pop-up.', 'The Frame: de knop Zwart is terug.' ] },
@@ -2629,7 +2661,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '25-12-2026 13:22';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '28-12-2026 21:09';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -2793,7 +2825,7 @@ const DEMO_RAW = {
   'demo-sk1':['Nachtlamp','light','ddc3cdaa-8172-4c4a-97c9-22d8ec462972',{onoff:false,dim:.4}], 'demo-sk2':['Thermostaat slaapkamer','thermostat','ddc3cdaa-8172-4c4a-97c9-22d8ec462972',{measure_temperature:18.2,target_temperature:19,measure_humidity:55}],
   'demo-zo1':['Bewegingssensor zolder','sensor','6a48add5-7349-4ff3-84b9-812e2d706e50',{alarm_motion:false,measure_battery:24}], 'demo-zo2':['Lamp zolder','light','6a48add5-7349-4ff3-84b9-812e2d706e50',{onoff:false,dim:1}],
   '35526868-ac1d-4697-826a-965d616bd07b':['Surveillance','sensor',Z.thuis,{homealarm_state:'disarmed',alarm_heimdall:false}],
-  'b55b76f7-b0c6-48ae-ae25-15c0ca2d3296':['Homebase 3','homealarm',Z.gang,{CMD_SET_ARMING:'home',alarm_generic:false}],
+  '12fba6f3-abd9-416c-aa64-0247abd75685':['Homebase 3','homealarm',Z.gang,{eufy_arming_armingmode:'1'}],
   'e00ca790-f895-4f5d-b9ee-2cfcb8456852':['Dakraam sensor','sensor',Z.thuis,{alarm_contact:true,measure_battery:100}],
   'a84f128a-a655-4c1b-bf90-479876315fcc':['Deursensor Achterdeur','sensor',Z.achter,{alarm_contact:false,measure_battery:100}],
   '1bb1aad1-93a1-4ea9-90fd-339cc7236186':['Deursensor poort','sensor',Z.achter,{alarm_contact:false,measure_battery:83}],
@@ -2821,8 +2853,9 @@ const DEMO_RAW = {
   'f234fcbe-944a-4503-9d42-200d12abbf63':['Gordijn rechts','curtain',Z.woon,{windowcoverings_set:.75,measure_battery:49}],
   'b2b09f64-59be-4eb7-ab7e-6ec23f6ae66c':['Gordijn links','curtain',Z.woon,{windowcoverings_set:0,measure_battery:18}],
   'b2ac63c1-495c-4c28-9a46-2018fd6880da':['Robovac stofzuiger','vacuumcleaner',Z.woon,{vacuumcleaner_state:'charging',measure_battery:99},false],
-  '4e5db254-7e95-4884-ba36-537fe6029ff3':['Robotstofzuiger','vacuumcleaner',Z.woon,{vacuumcleaner_state:'charging',measure_battery:100,measure_docked:true,
-    measure_work_status:'Charging',measure_error:'none',action_clean_speed:'standard',measure_work_mode:'auto'}],
+  '7cf9b542-e5bc-4a57-81a7-99003057cc33':['Stofzuiger','vacuumcleaner',Z.woon,{vacuumcleaner_state:'docked',eufy_vacuum_clean_activity:'docked',measure_battery:100,eufy_vacuum_clean_errorcode:0,
+    eufy_vacuum_clean_chargestate:'charged',eufy_vacuum_dock_dockstate:'idle',eufy_vacuum_clean_cleartime:2430,eufy_vacuum_clean_cleararea:32,eufy_vacuum_clean_filterhours:13,eufy_vacuum_clean_rollingbrushhours:13,
+    eufy_vacuum_clean_sidebrushhours:13,eufy_vacuum_clean_mophours:3,eufy_vacuum_clean_dustbaghours:47,eufy_suction_boostiq:true,eufy_suction_suction_0_1_2_3:'1'}],
   '89bd8240-0bcd-41ce-a021-05a589436030':['Airco Woonkamer','thermostat',Z.woon,{measure_temperature:23.7,target_temperature:23}],
   '61e4912b-8c24-4f88-8d46-c789313efdc2':['Airco Slaapkamer','thermostat',Z.thuis,{measure_temperature:23.6,target_temperature:19}],
   '32b29831-27fd-4b9d-9010-32fd40e6210e':['Infrarood spiegel','thermostat',Z.thuis,{measure_temperature:21,target_temperature:0,onoff:true},false],
@@ -2849,7 +2882,7 @@ const DEMO_RAW = {
   '1bb1aad1-93a1-4ea9-90fd-339cc7236186':['Deursensor poort','sensor',Z.achter,{alarm_contact:true,measure_battery:83}],
   '0f76364a-ceea-4f03-8fef-c7c2c2daf79b':['Deursensor schuurtje','sensor',Z.achter,{alarm_contact:false,measure_battery:90}],
   'a84f128a-a655-4c1b-bf90-479876315fcc':['Deursensor Achterdeur','sensor',Z.achter,{alarm_contact:false,measure_battery:100}],
-  '6f3b6527-77ac-4a65-adac-d3a06d192b8e':['Camera achtertuin','camera',Z.achter,{onoff:true,alarm_motion:false}],
+  'e5990b0c-ecab-47af-b529-f46b41ccf6b8':['Achtertuin','camera',Z.achter,{onoff:true,alarm_motion:false,measure_battery:68,eufy_light_light:false,eufy_motion_snoozetime:0,eufy_snapshot:null}],
   'demo-spotify':['Spotify','speaker',Z.woon,{speaker_playing:true,speaker_track:'Demo-nummer',speaker_artist:'Demo-artiest',speaker_album:'Demo-album',
     speaker_prev:false,speaker_next:false,speaker_shuffle:false,speaker_repeat:'none',volume_set:.35,speaker_duration:214,speaker_position:96}],
   'a55ced45-ab31-488b-8ca8-d0e12916e7e6':['Speakergroep Beneden','speaker',Z.thuis,{speaker_playing:true,speaker_artist:'Qmusic',speaker_track:'Qmusic',volume_set:.3}],
@@ -2860,8 +2893,8 @@ const DEMO_RAW = {
   '22f764ea-3dc6-4896-bf5e-5fa9bc087bea':['Achtertuin','speaker',Z.achter,{speaker_playing:false,volume_set:.5}],
   '06d9b857-1da3-4913-b4d7-c25400804cc3':['Spotify Beneden','speaker',Z.thuis,{speaker_playing:false,speaker_artist:'Vance Joy',speaker_track:'Riptide',speaker_album:'Dream Your Life Away',speaker_shuffle:true,speaker_repeat:'none',volume_set:.16}],
   'ce24f77c-1145-408e-a86b-0e78816577f2':['Spotify Boven','speaker',Z.thuis,{speaker_playing:false,speaker_artist:'Vance Joy',speaker_track:'Riptide',speaker_shuffle:true,speaker_repeat:'none',volume_set:.08}],
-  'demo-deurbel':['Deurbel','doorbell',Z.voor,{alarm_motion:false,measure_battery:76}],
-  'demo-camwoon':['Camera woonkamer','camera',Z.woon,{onoff:false,alarm_motion:false}],
+  'e1befd2d-404c-4d5e-9291-6711fc00b816':['Deurbel','doorbell',Z.voor,{onoff:true,alarm_motion:false,measure_battery:88,battery_charging_state:'charging',eufy_light_light:false,eufy_motion_snoozetime:0,eufy_snapshot:null,eufy_detect_package_stranded:true}],
+  'b23626e8-e21d-494f-8fb0-a0307f820b10':['Woonkamer','camera',Z.woon,{onoff:false,alarm_motion:false,eufy_motion_snoozetime:0,eufy_snapshot:null,eufy_ptz:null}],
   't5':['Kerstverlichting Voortuin','socket',Z.voor,{onoff:true}],
   't6':['lamp voordeur','light',Z.voor,{onoff:false,dim:.51}],
   'demo-asus1':['BD4D5 Hallway','networkrouter',Z.gang,{alarm_wan_disconnected:false,meter_cpu_usage:11,meter_mem_used:75,meter_online_devices:19,meter_dhcp_leases:29,realtime_download:3.9,realtime_upload:0.6,traffic_total_received:9441,traffic_total_sent:3202,uptime_days:1,wan_type:'dhcp','wifi_channel.2_4ghz':6,'wifi_channel.5ghz':64}],
@@ -3149,9 +3182,9 @@ function tegelHtml(t){
     staat = (typeof pos === 'number' ? Math.round(pos * 100) + '%' : '–') + (typeof bat === 'number' && bat < 25 ? ` · batterij ${bat}%` : '');
   } else if(t.soort === 'stofzuiger'){
     klasse += /cleaning/.test(cap(d,'vacuumcleaner_state') || '') ? ' on' : '';
-    const bat = cap(d,'measure_battery'), fout = cap(d,'measure_error');
+    const bat = cap(d,'measure_battery');
     staat = stofStatus(d) + (typeof bat === 'number' ? ` · ${bat}%` : '');
-    if(fout && !/^(none|no_error|geen)$/i.test(fout)) { staat = 'Storing'; klasse += ' storing'; }
+    if(stofFout(d)) { staat = 'Storing'; klasse += ' storing'; }
     rechts = `<div class="pwr">${ic('rechts')}</div>`;
   } else if(t.soort === 'tv'){
     const aan = cap(d,'onoff') === true;
@@ -3211,8 +3244,8 @@ function sluitBev(){ bvOpen = false; bvVraag = null; $('bevPaneel').classList.re
 function tekenBev(){
   if(!bvOpen) return;
   const S = bevStand(), st = BV.standen.find(x => x.id === S.modus);
-  const eufy = { home:'Thuis', away:'Afwezig', disarmed:'Uitgeschakeld', off:'Uit', custom_1:'Custom 1', custom_2:'Custom 2', custom_3:'Custom 3', schedule:'Schema', geo:'Geo' }[cap(S.e,'CMD_SET_ARMING')] || '–';
-  $('bvSub').textContent = `${S.open.length ? S.open.length + ' open' : 'Alles dicht'} · alarm ${st ? st.label.toLowerCase() : '?'} · Eufy ${eufy.toLowerCase()}`;
+  const eufy = { 0:'Afwezig', 1:'Thuis', 2:'Schema', 3:'Aangepast 1', 4:'Aangepast 2', 5:'Aangepast 3', 6:'Uit', 47:'Locatie', 63:'Uitgeschakeld' }[cap(S.e,'eufy_arming_armingmode')] || '–';
+  $('bvSub').textContent = `${S.open.length ? S.open.length + ' open' : 'Alles dicht'} · alarm ${st ? st.label.toLowerCase() : '?'} · Homebase ${eufy.toLowerCase()}`;
   const rij = (x, isWater) => {
     const d = x.d, weg = d.available === false, bat = cap(d,'measure_battery');
     const v = isWater ? cap(d,'alarm_water') : cap(d,'alarm_contact');
@@ -3228,7 +3261,7 @@ function tekenBev(){
   const sorteer = [...S.contacten].sort((a, b) => (cap(b.d,'alarm_contact') === true) - (cap(a.d,'alarm_contact') === true));
   $('bvInhoud').innerHTML = (S.alarm ? `<div class="bv-alarmbalk">${ic('schild')}<span>Het alarm gaat af!</span><button class="btn" data-bv="stop">Alarm uitzetten</button></div>` : '')
     + `<div class="bv-sec" style="margin-top:0">Alarm (Heimdall)</div><div class="bv-seg" role="radiogroup" aria-label="Alarmstand">${knoppen}</div>
-    <div class="bv-noot">De Eufy-camera's volgen via de flow "*Alarm Heimdal" (nu: ${esc(eufy)}).</div>
+    <div class="bv-noot">Bij Thuis en Weg gaan de camera's aan, bij Uit weer uit (flow "*Alarm Heimdal"). De Homebase zelf schakelt niet mee en staat op ${esc(eufy.toLowerCase())}.</div>
     <div class="bv-sec">Deuren en ramen</div>${sorteer.map(x => rij(x, false)).join('')}
     ${S.water.length ? `<div class="bv-sec">Water</div>${S.water.map(x => rij(x, true)).join('')}` : ''}`;
 }
@@ -3443,93 +3476,143 @@ function kerstHoekSvg(cls, w, h, aantal, stijl, zaad){
 }
 window.addEventListener('resize', () => { kerstSlingerW = 0; tekenKerst(); });
 
-/* ── Stofzuiger: tegel opent een pop-up met wat (zuigen/dweilen/beide), hoe, waar (ruimte) en de bediening.
-   Werkt via de actiekaarten van de eufy-app (dezelfde als in een flow). ── */
-const STOF_RUIMTES = [            // ruimtes = "scenes" in de eufy-app (daar per ruimte aanmaken); id = scene-nummer
-  // { naam:'Woonkamer', scene:1 },
-  // { naam:'Keuken',    scene:2 },
+/* ── Stofzuiger: tegel opent een pop-up met wat (zuigen/dweilen/beide), hoe, waar (ruimtes) en de bediening.
+   Werkt via de app Anker Eufy: capabilities waar dat kan, anders de actiekaarten (dezelfde als in een flow). ── */
+const STOF_RUIMTES_RESERVE = [            // alleen als Homey de lijst met kamers niet geeft
+  { id:1, name:'Hal', mapId:9 }, { id:2, name:'Keuken', mapId:9 }, { id:3, name:'Woonkamer', mapId:9 }, { id:4, name:'Eetkamer', mapId:9 },
 ];
+let stRuimtes = STOF_RUIMTES_RESERVE;
+const STOF_MAX = 3;                       // de eufy-kaart neemt hooguit drie kamers per opdracht
 const STOF_STATUS = { charging:'Laadt', docked:'In dock', cleaning:'Bezig', spot_cleaning:'Plek', stopped:'Gestopt' };
+const STOF_ACTIVITEIT = { idle:'Klaar voor gebruik', error:'Storing', cleaning:'Bezig', returning:'Gaat naar dock', paused:'Gepauzeerd' };
+const STOF_DOCK = { washing:'Wast dweilen', drying:'Droogt dweilen', descaling:'Ontkalkt', emptyingDust:'Leegt stofbak', addingWater:'Vult water bij', recyclingWater:'Voert water af', makingDisinfectant:'Maakt reiniger', cuttingHair:'Knipt haren' };
 const stofTegel = () => CONFIG.tegels.find(t => t.soort === 'stofzuiger');
+const stofFout = d => { const c = cap(d,'eufy_vacuum_clean_errorcode'); return cap(d,'eufy_vacuum_clean_activity') === 'error' || (typeof c === 'number' && c > 0) ? (c || '?') : null; };
 function stofStatus(d){
-  const s = cap(d,'vacuumcleaner_state');
-  return STOF_STATUS[s] || cap(d,'measure_work_status') || s || '–';
+  const s = cap(d,'vacuumcleaner_state'), a = cap(d,'eufy_vacuum_clean_activity'), dock = STOF_DOCK[cap(d,'eufy_vacuum_dock_dockstate')];
+  if(STOF_ACTIVITEIT[a]) return STOF_ACTIVITEIT[a];
+  if(dock) return dock;
+  if(a === 'docked' || s === 'docked' || s === 'charging') return cap(d,'eufy_vacuum_clean_chargestate') === 'charging' ? 'Laadt' : 'In dock';
+  return STOF_STATUS[s] || s || '–';
 }
-let stOpen = false, stKeuze = { type:'SWEEP_ONLY', water:'MEDIUM', grondig:'NORMAL', kracht:'standard', ruimte:0 }, stMelding = '';
-try { stKeuze = { ...stKeuze, ...JSON.parse(localStorage.getItem('dashboard_stof') || '{}') }; } catch(e){}
-const bewaarStof = () => { try { localStorage.setItem('dashboard_stof', JSON.stringify(stKeuze)); } catch(e){} };
+let stOpen = false, stKeuze = { type:'sweepAndMop', water:'middle', grondig:'normal', kracht:'1', ruimtes:[] }, stMelding = '';
+try { stKeuze = { ...stKeuze, ...JSON.parse(localStorage.getItem('dashboard_stof2') || '{}') }; } catch(e){}
+if(!Array.isArray(stKeuze.ruimtes)) stKeuze.ruimtes = [];
+const bewaarStof = () => { try { localStorage.setItem('dashboard_stof2', JSON.stringify(stKeuze)); } catch(e){} };
+/* Keuzelijst van een actiekaart opvragen (kamers, spraakberichten) */
+async function kaartKeuzes(id, kaart, naam){
+  const uri = 'homey:device:' + id; let fout;
+  for(const kid of [`${uri}:${kaart}`, kaart]){
+    try { const r = await homey(`/api/manager/flow/flowcardaction/${encodeURIComponent(uri)}/${encodeURIComponent(kid)}/autocomplete?name=${naam}&query=`);
+      return (Array.isArray(r) ? r : Object.values(r || {})).filter(x => x && x.id != null && x.name); }
+    catch(e){ fout = e; if(!/404/.test(e.message)) break; }
+  }
+  throw fout;
+}
+async function laadStofRuimtes(){
+  if(DEMO()) return;
+  try { const r = await kaartKeuzes(stofTegel().id, 'eufy_vacuum_clean_rooms', 'room'); if(r.length){ stRuimtes = r; tekenStofPaneel(); } } catch(e){ /* reservelijst blijft staan */ }
+}
 
 function tekenStofPaneel(){
   if(!stOpen) return;
   const t = stofTegel(), d = t && dev(t.id); if(!d) return;
-  const offline = d.available === false, s = cap(d,'vacuumcleaner_state') || '', bezig = /cleaning/.test(s);
-  const bat = cap(d,'measure_battery'), fout = cap(d,'measure_error');
+  const offline = d.available === false, a = cap(d,'eufy_vacuum_clean_activity') || '', s = cap(d,'vacuumcleaner_state') || '';
+  const bezig = a === 'cleaning' || /cleaning/.test(s), pauze = a === 'paused', thuis = a === 'docked' || /docked|charging/.test(s);
+  const bat = cap(d,'measure_battery'), fout = stofFout(d), dis = offline ? 'disabled' : '';
   $('stSub').innerHTML = `${offline ? '<span class="warn">Niet bereikbaar</span>' : esc(stofStatus(d))}${typeof bat === 'number' ? ` · ${bat}%` : ''}`;
   const seg = (veld, opties) => `<div class="segment st-seg">${opties.map(([id, label, icoon]) =>
     `<button class="${String(stKeuze[veld]) === String(id) ? 'on' : ''}" data-stkies="${veld}" data-stwaarde="${id}">${icoon ? ic(icoon) : ''}<span>${label}</span></button>`).join('')}</div>`;
-  const dweilt = stKeuze.type !== 'SWEEP_ONLY', zuigt = stKeuze.type !== 'MOP_ONLY';
-  const ruimtes = [[0, 'Hele huis'], ...STOF_RUIMTES.map(r => [r.scene, r.naam])];
+  const dweilt = stKeuze.type !== 'sweep', zuigt = stKeuze.type !== 'mop', gekozen = stKeuze.ruimtes.filter(id => stRuimtes.some(r => r.id === id));
+  const weet = [], voeg = (naam, w) => { if(w) weet.push(`<div><b>${w}</b>${naam}</div>`); };
+  const m2 = cap(d,'eufy_vacuum_clean_cleararea'), sec = cap(d,'eufy_vacuum_clean_cleartime'), uur = k => typeof cap(d,k) === 'number' ? cap(d,k) + ' u' : '';
+  if(sec) voeg(bezig ? 'deze beurt' : 'laatste beurt', `${Math.round(sec / 60)} min · ${m2 ?? '?'} m²`);
+  voeg('filter', uur('eufy_vacuum_clean_filterhours')); voeg('rolborstel', uur('eufy_vacuum_clean_rollingbrushhours')); voeg('zijborstel', uur('eufy_vacuum_clean_sidebrushhours'));
+  voeg('dweil', uur('eufy_vacuum_clean_mophours')); voeg('stofzak', uur('eufy_vacuum_clean_dustbaghours'));
   $('stLijst').innerHTML = `
-    ${fout && !/^(none|no_error|geen)$/i.test(fout) ? `<div class="st-fout">Storing: ${esc(fout)}</div>` : ''}
+    ${fout ? `<div class="st-fout">Storing (code ${esc(fout)}). Kijk in de eufy-app wat er aan de hand is.</div>` : ''}
     ${typeof bat === 'number' ? `<div class="st-bat groot"><i><b style="width:${Math.max(0, Math.min(100, bat))}%"></b></i></div>` : ''}
     <div class="sec-label">Wat</div>
-    ${seg('type', [['SWEEP_ONLY','Stofzuigen','vacuum'], ['MOP_ONLY','Dweilen','druppel'], ['SWEEP_AND_MOP','Beide','check']])}
+    ${seg('type', [['sweep','Stofzuigen','vacuum'], ['mop','Dweilen','druppel'], ['sweepAndMop','Beide','check'], ['sweepThenMop','Eerst zuigen']])}
     <div class="sec-label">Waar</div>
-    <div class="st-ruimtes">${ruimtes.map(([id, naam]) => `<button class="g-stand ${Number(stKeuze.ruimte) === id ? 'on' : ''}" data-stkies="ruimte" data-stwaarde="${id}">${esc(naam)}</button>`).join('')}</div>
-    ${STOF_RUIMTES.length ? '' : '<div class="st-noot">Per ruimte schoonmaken: maak in de eufy-app een scène per ruimte, dan zet ik ze hier neer.</div>'}
+    <div class="st-ruimtes"><button class="g-stand ${gekozen.length ? '' : 'on'}" data-stkies="ruimte" data-stwaarde="alles">Hele huis</button>${stRuimtes.map(r =>
+      `<button class="g-stand ${gekozen.includes(r.id) ? 'on' : ''}" data-stkies="ruimte" data-stwaarde="${esc(r.id)}">${esc(r.name)}</button>`).join('')}</div>
     <div class="sec-label">Grondigheid</div>
-    ${seg('grondig', [['QUICK','Snel'], ['NORMAL','Standaard'], ['NARROW','Grondig']])}
-    ${zuigt ? `<div class="sec-label">Zuigkracht</div>${seg('kracht', [['quiet','Stil'], ['standard','Standaard'], ['turbo','Turbo'], ['max','Max']])}` : ''}
-    ${dweilt ? `<div class="sec-label">Water</div>${seg('water', [['LOW','Laag'], ['MEDIUM','Middel'], ['HIGH','Hoog']])}` : ''}
+    ${seg('grondig', [['quick','Snel'], ['normal','Standaard'], ['narrow','Grondig']])}
+    ${zuigt ? `<div class="sec-label">Zuigkracht</div>${seg('kracht', [['0','Stil'], ['1','Standaard'], ['2','Turbo'], ['3','Max']])}` : ''}
+    ${dweilt ? `<div class="sec-label">Water</div>${seg('water', [['low','Laag'], ['middle','Middel'], ['high','Hoog']])}` : ''}
     <div class="st-acties">
-      <button class="st-knop primair groot" data-stactie="start" ${offline ? 'disabled' : ''}>${ic('play')}<span>${bezig ? 'Opnieuw starten' : 'Start'}</span></button>
+      <button class="st-knop primair groot" data-stactie="start" ${dis}>${ic('play')}<span>${bezig || pauze ? 'Opnieuw starten' : 'Start'}${gekozen.length ? ' (' + esc(gekozen.map(id => stRuimtes.find(r => r.id === id).name).join(', ')) + ')' : ''}</span></button>
     </div>
     <div class="st-acties">
-      ${bezig ? `<button class="st-knop" data-stactie="pauze" ${offline ? 'disabled' : ''}>${ic('pauze')}<span>Pauze</span></button>`
-              : `<button class="st-knop" data-stactie="hervat" ${offline || s !== 'stopped' ? 'disabled' : ''}>${ic('play')}<span>Hervat</span></button>`}
-      <button class="st-knop" data-stactie="stop" ${offline ? 'disabled' : ''}>${ic('kruis')}<span>Stop</span></button>
-      <button class="st-knop ${/docked|charging/.test(s) ? 'on' : ''}" data-stactie="dock" ${offline ? 'disabled' : ''}>${ic('home')}<span>Naar dock</span></button>
+      ${pauze ? `<button class="st-knop" data-stactie="hervat" ${dis}>${ic('play')}<span>Hervat</span></button>`
+              : `<button class="st-knop" data-stactie="pauze" ${offline || !bezig ? 'disabled' : ''}>${ic('pauze')}<span>Pauze</span></button>`}
+      <button class="st-knop" data-stactie="stop" ${offline || !(bezig || pauze) ? 'disabled' : ''}>${ic('kruis')}<span>Stop</span></button>
+      <button class="st-knop ${thuis ? 'on' : ''}" data-stactie="dock" ${dis}>${ic('home')}<span>Naar dock</span></button>
     </div>
-    ${stMelding ? `<div class="st-noot">${esc(stMelding)}</div>` : ''}`;
+    ${stMelding ? `<div class="st-noot">${esc(stMelding)}</div>` : ''}
+    <div class="sec-label">Dock</div>
+    <div class="st-acties">
+      <button class="st-knop" data-stactie="legen" ${offline || !thuis ? 'disabled' : ''}>${ic('afval')}<span>Stofbak legen</span></button>
+      <button class="st-knop" data-stactie="wassen" ${offline || !thuis ? 'disabled' : ''}>${ic('druppel')}<span>Dweil wassen</span></button>
+      <button class="st-knop" data-stactie="drogen" ${offline || !thuis ? 'disabled' : ''}>${ic('ventilator')}<span>Dweil drogen</span></button>
+    </div>
+    ${weet.length ? `<div class="sec-label">Gebruik</div><div class="st-weetjes">${weet.join('')}</div>` : ''}`;
 }
-function openStof(){ stOpen = true; stMelding = ''; $('stofPaneel').classList.add('on'); tekenStofPaneel(); }
+function openStof(){ stOpen = true; stMelding = ''; $('stofPaneel').classList.add('on'); tekenStofPaneel(); laadStofRuimtes(); }
 function sluitStof(){ stOpen = false; $('stofPaneel').classList.remove('on'); }
-function kiesStof(veld, waarde){ stKeuze[veld] = veld === 'ruimte' ? Number(waarde) : waarde; bewaarStof(); tekenStofPaneel(); }
+function kiesStof(veld, waarde){
+  if(veld === 'ruimte'){
+    let r = stKeuze.ruimtes.filter(id => stRuimtes.some(x => x.id === id));
+    const id = stRuimtes.find(x => String(x.id) === String(waarde))?.id; stMelding = '';
+    if(waarde === 'alles') r = [];
+    else if(r.includes(id)) r = r.filter(x => x !== id);
+    else if(r.length < STOF_MAX) r = [...r, id];
+    else stMelding = `Hooguit ${STOF_MAX} ruimtes tegelijk; kies anders Hele huis.`;
+    stKeuze.ruimtes = r;
+  } else stKeuze[veld] = waarde;
+  bewaarStof(); tekenStofPaneel();
+}
 
 /* Een actiekaart van het apparaat uitvoeren (zoals een flow dat doet) */
-const kaartActie = (id, kaart, args = {}) => kaartUitvoeren('homey:device:' + id, kaart, args);
-async function kaartUitvoeren(uri, kaart, args = {}){
+const kaartActie = (id, kaart, args = {}, timeout) => kaartUitvoeren('homey:device:' + id, kaart, args, timeout);
+async function kaartUitvoeren(uri, kaart, args = {}, timeout){
   let fout;
   for(const kid of [`${uri}:${kaart}`, kaart]){            // Homey-versies verschillen in de vorm van het kaart-id
     try { await homey(`/api/manager/flow/flowcardaction/${encodeURIComponent(uri)}/${encodeURIComponent(kid)}/run`,
-            { method:'POST', body:JSON.stringify({ args }) }); return; }
+            { method:'POST', body:JSON.stringify({ args }), timeout }); return; }
     catch(e){ fout = e; if(!/404/.test(e.message)) break; }
   }
   throw fout;
 }
 async function stofActie(actie){
   const t = stofTegel(), d = t && dev(t.id); if(!d) return;
-  const id = d.id, K = stKeuze;
+  const id = d.id, K = stKeuze, stand = v => zetCap(id, 'vacuumcleaner_state', v), kaart = (k, args) => kaartActie(id, 'eufy_vacuum_' + k, args, 20000);
   const stappen = {
     start: async () => {
-      await kaartActie(id, 'action_clean_params', { action_clean_params_cleantype:K.type, action_clean_params_cleanextent:K.grondig, action_clean_params_mopmode:K.water });
-      if(K.type !== 'MOP_ONLY') await kaartActie(id, 'action_measure_clean_speed', { action_measure_clean_speed_type:K.kracht });
-      if(K.ruimte) await kaartActie(id, 'action_scenes', { action_scenes_type:'START_SCENE_CLEAN_' + K.ruimte });
-      else await kaartActie(id, 'action_control_mode', { action_control_mode_type:'AUTO_CLEAN' });
+      if(cap(d,'eufy_vacuum_clean_activity') === 'paused' || cap(d,'eufy_vacuum_clean_activity') === 'cleaning'){ await kaart('stop_cleaning'); await new Promise(ok => setTimeout(ok, 2000)); }   // anders gaat hij verder met de oude beurt
+      await kaart('set_clean_param', { cleanType:K.type, cleanExtent:K.grondig, mopLevel:K.water });
+      if(K.type !== 'mop') await zetCap(id, 'eufy_suction_suction_0_1_2_3', K.kracht);
+      const r = K.ruimtes.map(x => stRuimtes.find(y => y.id === x)).filter(Boolean);
+      if(r.length) await kaart('clean_rooms', Object.fromEntries(r.map((x, i) => ['room' + (i ? i + 1 : ''), x])));
+      else await stand('cleaning');
     },
-    pauze:  () => kaartActie(id, 'action_control_mode', { action_control_mode_type:'PAUSE' }),
-    hervat: () => kaartActie(id, 'action_control_mode', { action_control_mode_type:'PLAY' }),
-    stop:   () => kaartActie(id, 'action_control_mode', { action_control_mode_type:'STOP' }),
-    dock:   () => kaartActie(id, 'action_control_mode', { action_control_mode_type:'GO_HOME' }),
+    pauze:  () => stand('stopped'),                    // "gestopt" is bij deze app pauzeren; echt beëindigen gaat met de kaart hieronder
+    hervat: () => kaart('resume_cleaning'),
+    stop:   () => kaart('stop_cleaning'),
+    dock:   () => stand('docked'),
+    legen:  () => kaart('empty_dust'),
+    wassen: () => kaart('wash_mops'),
+    drogen: () => kaart('dry_mops'),
   }[actie];
   if(!stappen) return;
-  const naam = { start:'Starten', pauze:'Pauzeren', hervat:'Hervatten', stop:'Stoppen', dock:'Naar dock' }[actie];
+  const naam = { start:'Starten', pauze:'Pauzeren', hervat:'Hervatten', stop:'Stoppen', dock:'Naar dock', legen:'Stofbak legen', wassen:'Dweil wassen', drogen:'Dweil drogen' }[actie];
   stMelding = naam + '…'; tekenStofPaneel();
-  const demoStand = { start:'cleaning', pauze:'stopped', hervat:'cleaning', stop:'stopped', dock:'docked' }[actie];
-  const ok = await opdracht(stappen, () => { d.capabilitiesObj.vacuumcleaner_state.value = demoStand; });
+  const demo = { start:'cleaning', pauze:'paused', hervat:'cleaning', stop:'idle', dock:'docked' }[actie];
+  const ok = await opdracht(stappen, () => { if(demo){ d.capabilitiesObj.eufy_vacuum_clean_activity.value = demo; d.capabilitiesObj.vacuumcleaner_state.value = { paused:'stopped', idle:'stopped' }[demo] || demo; } });
   stMelding = ok ? `${naam}: opdracht verstuurd` : `${naam} mislukt — zie de melding bovenaan`;
   tekenStofPaneel();
-  if(ok) [2000, 6000].forEach(ms => setTimeout(verversApparaten, ms));
+  if(ok) [2000, 6000, 12000].forEach(ms => setTimeout(verversApparaten, ms));
 }
 
 /* ═════════════════════════════════════════════
@@ -7875,8 +7958,10 @@ document.addEventListener('click', e => {
   if(e.target === $('camGroot') || e.target.closest('.cam-groot-kop [data-cam-sluit]')) return sluitCam();   // kruisje of naast het beeld
   const mz = e.target.closest('[data-muziek]');
   if(mz) return muziekActie(mz.dataset.muziek);
+  const ck = e.target.closest('[data-camdoe]');
+  if(ck) return camDoe(ck.dataset.camdoe, ck.dataset.w);
   const snap = e.target.closest('[data-snap]');
-  if(snap) return nieuweSnapshot(snap.dataset.snap);
+  if(snap){ if(camGrootId) camLanger(); return nieuweSnapshot(snap.dataset.snap); }
   const camKaart = e.target.closest('[data-cam]');
   if(camKaart && !e.target.closest('[data-tegel]')) return openCam(camKaart.dataset.cam);
   const t = e.target.closest('[data-acmode],[data-gkies],[data-gstand],[data-keuze],[data-tegel],[data-mood],[data-temp],[data-var],[data-nul],[data-actie],[data-page]');
@@ -7941,20 +8026,21 @@ document.addEventListener('change', e => {
 
 /* ═════════════════════════════════════════════
    CAMERA'S — momentopnamen via de Homey-API (device.images → /api/image/…)
+   en livebeeld via WebRTC (device.videos → /api/manager/videos/…). App: Anker Eufy.
    Lijst leeg = automatisch: alle apparaten van klasse camera/deurbel of van de eufy-app.
 ═════════════════════════════════════════════ */
 const CAMERA_IDS = [                   // vaste volgorde (eufy, Homey Pro 2026). Leeg maken = automatisch zoeken.
-  'ce27dfac-b72d-4e66-9e02-a7d7091c0be9',   // Deurbel 2 (voortuin) — de juiste deurbel
-  'e1567935-2b7f-42b1-bf6d-c891bb57ade2',   // Woonkamer
-  '6f3b6527-77ac-4a65-adac-d3a06d192b8e',   // Camera achtertuin
+  'e1befd2d-404c-4d5e-9291-6711fc00b816',   // Deurbel (voortuin)
+  'b23626e8-e21d-494f-8fb0-a0307f820b10',   // Woonkamer
+  'e5990b0c-ecab-47af-b529-f46b41ccf6b8',   // Camera achtertuin
 ];
 const CAM_MS = 4000, CAM_GROOT_MS = 1500, CAM_OUD_MS = 30000;
 const CAM_HERLAAD_MS = 60000, CAM_HERLAAD_GROOT_MS = 10000;   // eufy past de tijd van het beeldslot niet aan: daarom ook op tijd opnieuw ophalen
 const camUrl = {}, camTijd = {}, camFout = {}, camBezig = {}, camGeladen = {}, camToont = {};
 let camGrootId = null, camLus = null;
 
-/* Alle beeldslots van een apparaat. De eufy-app heeft er twee: het event-beeld (bij beweging/persoon)
-   en het snapshot-beeld (alleen na "Maak snapshot"). Homey-versies verschillen in de vorm van images. */
+/* Alle beeldslots van een apparaat. De eufy-app heeft er twee: Event (stuurt eufy mee bij een melding)
+   en Snapshot (alleen na "Een momentopname maken"). Homey-versies verschillen in de vorm van images. */
 function camSlots(d){
   const lijst = Array.isArray(d.images) ? d.images : Object.values(d.images || {});
   const uit = [];
@@ -7988,24 +8074,34 @@ function camLijst(){
     .sort((a, b) => rang(a) - rang(b) || a.name.localeCompare(b.name, 'nl'));
 }
 /* Moment waarop de app het beeld in Homey voor het laatst heeft vernieuwd (eufy: bij beweging/persoon). */
-function camStempel(d){ const s = camSlot(d); return s ? s.t : null; }
+function camStempel(d){ const s = camSlots(d).find(isEventSlot); return s ? s.t : null; }
 const camIcoon = d => d.class === 'doorbell' || /deurbel|doorbell/i.test(d.name) ? 'door' : 'camera';
 const tijdStr = t => new Date(t).toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
 
+const isEventSlot = s => /event/i.test(s.naam);
+const camNaam = d => (d.name || 'Camera').trim().replace(/\s+nwe$/i, '');
+const eufyKaart = (d, actie) => (d.class === 'doorbell' ? 'eufy_doorbell_' : 'eufy_camera_') + actie;
+/* Demo: getekend beeld in plaats van een echte camera */
+const DEMO_BEELD = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#26323f"/><rect y="215" width="640" height="145" fill="#39463f"/><path d="M250 360 300 215h40l70 145z" fill="#6d7378"/><circle cx="540" cy="70" r="26" fill="#d9dfe6"/><path d="M60 215v-70l45-35 45 35v70z" fill="#4b5966"/><path d="M480 215c-30-10-30-60 0-70 5-30 55-30 60 0 30 10 30 60 0 70z" fill="#2f5a43"/><text x="20" y="342" fill="#c8d0d8" font-family="sans-serif" font-size="18">Demobeeld</text></svg>');
 function camBeeldHtml(d){
-  if(DEMO()) return `<div class="cam-leeg">${ic(camIcoon(d))}<span>Demo: geen livebeeld</span></div>`;
+  if(DEMO() && cap(d,'onoff') !== false) return `<img src="${DEMO_BEELD}" alt="">`;
   if(d.available === false) return `<div class="cam-leeg">${ic('camera')}<span>Camera niet bereikbaar</span></div>`;
   if(cap(d,'onoff') === false) return `<div class="cam-leeg">${ic('camera')}<span>Camera staat uit</span></div>`;
-  if(!camBron(d)) return `<div class="cam-leeg">${ic('camera')}<span>Nog geen beeld in Homey${(d.images || []).length ? '' : ' (geen beeldslot)'}<br><small>Tik op "Nieuw beeld" of wacht op beweging</small></span></div>`;
+  if(!camBron(d)) return `<div class="cam-leeg">${ic('camera')}<span>Nog geen beeld in Homey<br><small>Tik op "Nieuw beeld" of wacht op beweging</small></span></div>`;
   return camUrl[d.id] ? `<img data-camimg="${esc(d.id)}" src="${camUrl[d.id]}" alt="">`
                       : `<div class="cam-leeg" data-camimg-wacht="${esc(d.id)}">${ic('klok')}<span>${camFout[d.id] ? 'Beeld ophalen mislukt: ' + esc(camFout[d.id]) : 'Beeld laden…'}</span></div>`;
 }
+/* Tijd van het beeld zelf (niet van het ophalen): het moment waarop het dashboard het zag veranderen, anders de tijd die Homey geeft */
+const camBeeldT = {};                  // id → { [bron]: tijd }
 function camTijdHtml(id){
   if(DEMO()) return 'Demo';
   if(camFout[id] && !camTijd[id]) return 'Fout: ' + esc(camFout[id]);
   if(!camTijd[id]) return '–';
-  const oud = Date.now() - camTijd[id] > 5 * 60000;
-  return `<span class="${oud ? 'oud' : ''}">Opgehaald ${tijdStr(camTijd[id])}${camFout[id] ? ' · ververs mislukt' : ''}</span>`;
+  const d = DEVS[id], bron = camToont[id], sl = d && camSlots(d).find(s => s.bron === bron), t = (camBeeldT[id] || {})[bron] || (sl && sl.t);
+  const soort = sl ? (isEventSlot(sl) ? 'Gebeurtenis' : 'Momentopname') : 'Beeld';
+  if(!t) return soort + (camFout[id] ? ' · verversen mislukt' : '');
+  const zelfde = new Date(t).toDateString() === new Date().toDateString();
+  return `<span>${soort} ${zelfde ? tijdStr(t) : new Date(t).toLocaleString('nl-NL', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}${camFout[id] ? ' · verversen mislukt' : ''}</span>`;
 }
 function tekenCameras(){
   if(!$('page-camera').classList.contains('on')) return;
@@ -8014,10 +8110,12 @@ function tekenCameras(){
     const bew = cap(d,'alarm_motion') === true, bat = cap(d,'measure_battery');
     const labels = [d.available === false ? '<span class="cam-label rood">Offline</span>' : '',
       bew ? '<span class="cam-label rood">Beweging</span>' : '',
+      cap(d,'eufy_detect_package_stranded') === true ? '<span class="cam-label groen">Pakket ligt er</span>' : '',
+      (cap(d,'eufy_motion_snoozetime') || 0) > 0 ? '<span class="cam-label">Meldingen stil</span>' : '',
       typeof bat === 'number' ? `<span class="cam-label ${bat < 20 ? 'rood' : ''}">${Math.round(bat)}%</span>` : ''].join('');
     const aan = cap(d,'onoff');
     return `<div class="card cam-kaart" data-cam="${esc(d.id)}">
-      <div class="cam-kop"><span class="ic">${ic(camIcoon(d))}</span><b>${esc(d.name.trim())}</b>${labels}</div>
+      <div class="cam-kop"><span class="ic">${ic(camIcoon(d))}</span><b>${esc(camNaam(d))}</b>${labels}</div>
       <div class="cam-beeld">${camBeeldHtml(d)}</div>
       <div class="cam-voet"><span class="cam-tijd" data-camtijd="${esc(d.id)}">${camTijdHtml(d.id)}</span>
         ${snapKnop(d)}
@@ -8037,12 +8135,108 @@ function camSlotsHtml(d){             // kleine regel: welke beelden Homey heeft
   const sf = slotFout[d.id] || {}, getoond = camToont[d.id] || (kies && kies.bron);
   return '<br><small class="cam-slots">Beelden in Homey: ' + sl.map(s => `${s.bron === getoond && camUrl[d.id] ? '▶ ' : ''}${esc(s.naam)}${sf[s.bron] ? ' ✗ ' + esc(sf[s.bron]) : ' ✓'}`).join(' · ') + '</small>' + fout;
 }
+const zetHtml = (el, h) => { if(el._h !== h){ el._h = h; el.innerHTML = h; } };      // alleen bij verandering, zodat een tik niet verloren gaat
 function tekenCamGroot(){
   const d = DEVS[camGrootId]; if(!d) return sluitCam();
-  $('camGrootNaam').textContent = d.name.trim();
+  $('camGrootNaam').textContent = camNaam(d);
   $('camGrootTijd').innerHTML = camTijdHtml(d.id) + camSlotsHtml(d);
-  $('camGrootSnap').innerHTML = snapKnop(d);
-  $('camGrootBeeld').innerHTML = camBeeldHtml(d);
+  zetHtml($('camGrootSnap'), snapKnop(d));
+  zetHtml($('camGrootBeeld'), camBeeldHtml(d));
+  tekenCamStand(); tekenCamKnoppen(d);
+}
+function tekenCamStand(){
+  const id = camGrootId, L = camLive && camLive.id === id ? camLive : null, E = camEvt && camEvt.id === id ? camEvt : null, uit = [];
+  const wacht = E && E.stand === 'wacht' && !(L && L.stand === 'speelt');
+  $('camGrootBeeld').classList.toggle('oud', !!wacht);
+  if(L && L.stand === 'speelt') uit.push('<span class="live"><i></i>Live</span>');
+  else if(L && L.stand === 'bezig') uit.push('<span class="wacht"><i></i>Livebeeld starten…</span>');
+  if(wacht && !(L && L.stand === 'bezig')) uit.push('<span class="wacht"><i></i>Vorig beeld, het nieuwe komt eraan…</span>');
+  if(E && E.stand === 'geen' && !(L && L.stand === 'speelt') && !snapStatus[id]) uit.push('<span>eufy stuurde geen nieuw beeld mee</span>');
+  if(snapStatus[id] === 'bezig') uit.push('<span class="wacht"><i></i>Momentopname maken…</span>');
+  if(L && L.stand === 'fout') uit.push(`<span class="fout">${esc(L.fout)}</span>`);
+  zetHtml($('camStandLabel'), uit.join(''));
+}
+/* Knoppen onder het grote beeld; alleen wat deze camera kan */
+const CAM_BERICHT = { 1:'Kan ik helpen?', 2:'Laat maar bij de deur', 3:'We komen eraan' };   // standaardberichten van eufy (worden in het Engels uitgesproken)
+let camBerichten = [ { id:1, name:"Excuse me,can I help you" }, { id:2, name:'Please leave it at the door' }, { id:3, name:'We will be right there' } ];
+let camBerichtGeladen = false, camKnopMelding = '';
+async function laadCamBerichten(d){
+  if(camBerichtGeladen || DEMO()) return; camBerichtGeladen = true;
+  try { const r = await kaartKeuzes(d.id, eufyKaart(d, 'play_quick_response'), 'response'); if(r.length){ camBerichten = r; if(camGrootId === d.id) tekenCamGroot(); } } catch(e){}
+}
+function tekenCamKnoppen(d){
+  const el = $('camKnoppen');
+  if(d.available === false || cap(d,'onoff') === false){
+    return zetHtml(el, d.available === false ? '' : `<button class="st-knop live" data-camdoe="aan">${ic('power')}<span>Camera aanzetten</span></button>`); }
+  const L = camLive && camLive.id === d.id && camLive.stand !== 'fout', b = (doe, icoon, tekst, kl = '', w = '') => `<button class="st-knop ${kl}" data-camdoe="${doe}" data-w="${esc(w)}" ${tekst ? '' : `aria-label="${esc(doe + ' ' + w)}"`}>${icoon ? ic(icoon) : ''}${tekst ? `<span>${esc(tekst)}</span>` : ''}</button>`;
+  const stil = (cap(d,'eufy_motion_snoozetime') || 0) > 0, licht = cap(d,'eufy_light_light') === true;
+  let h = L ? b('livestop', 'kruis', 'Stop live', 'stopt') : b('live', 'play', 'Live', 'live');
+  if(d.class === 'doorbell') h += `<span class="kopje">Zeg:</span>` + camBerichten.slice(0, 4).map(r => b('zeg', 'chat', CAM_BERICHT[r.id] && /^(Excuse|Please|We will)/.test(r.name) ? CAM_BERICHT[r.id] : r.name, '', r.id)).join('');
+  if(heeft(d,'eufy_ptz')) h += `<span class="groep">${b('draai', 'links', '', '', 'left')}${b('draai', 'up', '', '', 'up')}${b('draai', 'down', '', '', 'down')}${b('draai', 'rechts', '', '', 'right')}${b('draai', 'ververs', 'Rondkijken', '', 'rotate360')}</span>`;
+  if(heeft(d,'eufy_light_light')) h += b('licht', 'bulb', licht ? 'Lamp uit' : 'Lamp aan', licht ? 'on' : '');
+  if(heeft(d,'eufy_motion_snoozetime')) h += b('stil', 'klok', stil ? 'Meldingen weer aan' : 'Meldingen 1 uur stil', stil ? 'on' : '');
+  if(camKnopMelding) h += `<span class="kopje">${esc(camKnopMelding)}</span>`;
+  zetHtml(el, h);
+}
+async function camDoe(wat, w){
+  const d = DEVS[camGrootId]; if(!d) return;
+  camLanger();
+  if(wat === 'live') return startLive(d.id);
+  if(wat === 'livestop'){ stopLive(); return tekenCamGroot(); }
+  const zetLokaal = (k, v) => () => { if(d.capabilitiesObj[k]) d.capabilitiesObj[k].value = v; };
+  const cape = (k, v) => [async () => { await zetCap(d.id, k, v); zetLokaal(k, v)(); }, zetLokaal(k, v)];
+  const plan = {
+    aan:   () => cape('onoff', true),
+    licht: () => cape('eufy_light_light', cap(d,'eufy_light_light') !== true),
+    stil:  () => cape('eufy_motion_snoozetime', (cap(d,'eufy_motion_snoozetime') || 0) > 0 ? 0 : 60),
+    draai: () => [() => kaartActie(d.id, eufyKaart(d, w), w === 'rotate360' ? {} : { steps:1 }, 20000)],
+    zeg:   () => [() => kaartActie(d.id, eufyKaart(d, 'play_quick_response'), { response:camBerichten.find(r => String(r.id) === String(w)) }, 25000)],
+  }[wat]; if(!plan) return;
+  camKnopMelding = wat === 'zeg' ? 'Bericht afspelen…' : ''; tekenCamGroot();
+  const ok = await opdracht(...plan());
+  camKnopMelding = !ok ? 'Mislukt, zie de melding bovenaan' : wat === 'zeg' ? 'Bericht afgespeeld' : '';
+  if(camGrootId === d.id) tekenCamGroot();
+  if(camKnopMelding) setTimeout(() => { camKnopMelding = ''; if(camGrootId === d.id) tekenCamGroot(); }, 5000);
+}
+
+/* ── Livebeeld via WebRTC, zoals Homey het zelf doet: aanbod sturen, antwoord terug, elke 5 s in leven houden.
+   Sluiten van de verbinding laat de camera weer slapen. Er is geen geluid. ── */
+let camLive = null;                    // { id, pc, stand:'bezig'|'speelt'|'fout', fout }
+function stopLive(){
+  const L = camLive; camLive = null; if(!L) return;
+  clearInterval(L.leven); clearTimeout(L.waak); try { L.pc && L.pc.close(); } catch(e){}
+  const v = $('camVideo'); v.classList.remove('speelt'); v.srcObject = null;
+}
+async function startLive(id){
+  stopLive();
+  const d = DEVS[id]; if(!d) return;
+  const L = camLive = { id, stand:'bezig' }; tekenCamGroot();
+  if(DEMO()){ setTimeout(() => { if(camLive === L){ L.stand = 'speelt'; tekenCamGroot(); } }, 900); return; }
+  const mislukt = reden => {
+    if(camLive !== L) return; stopLive(); camLive = { id, stand:'fout', fout:'Geen livebeeld: ' + reden }; tekenCamGroot();
+    camReserve(id); };
+  const v = $('camVideo');
+  try {
+    if(!window.RTCPeerConnection) return mislukt('deze browser kan geen livebeeld tonen.');
+    const pc = L.pc = new RTCPeerConnection();
+    pc.addTransceiver('video', { direction:'recvonly' });
+    pc.ontrack = ({ track }) => { if(camLive !== L) return; v.srcObject = new MediaStream([track]); v.play().catch(() => {}); };
+    pc.onconnectionstatechange = () => { if(pc.connectionState === 'failed') mislukt('de verbinding met Homey viel weg.'); };
+    v.onplaying = () => { if(camLive !== L || !v.videoWidth) return; clearTimeout(L.waak); L.stand = 'speelt'; v.classList.add('speelt'); camLanger(); tekenCamGroot(); };
+    const klaar = new Promise(ok => { pc.onicegatheringstatechange = () => pc.iceGatheringState === 'complete' && ok(); setTimeout(ok, 2000); });
+    await pc.setLocalDescription(await pc.createOffer()); await klaar;
+    const vers = await homey('/api/manager/devices/device/' + id);              // het video-nummer verandert als de app herstart
+    const vids = Array.isArray(vers?.videos) ? vers.videos : Object.values(vers?.videos || {}), vid = vids[0]?.videoObj?.id;
+    if(camLive !== L) return;
+    if(!vid) return mislukt('Homey biedt voor deze camera geen video aan. Kijk in Homey bij de camera-instellingen onder Livebeeld.');
+    const r = await homey(`/api/manager/videos/video/${vid}/offer`, { method:'POST', body:JSON.stringify({ offer:pc.localDescription.sdp }), timeout:40000 });
+    if(camLive !== L) return;
+    await pc.setRemoteDescription({ type:'answer', sdp:r.answerSdp });
+    if(r.streamId) L.leven = setInterval(() => homey(`/api/manager/videos/video/${vid}/keep-alive`, { method:'POST', body:JSON.stringify({ streamId:r.streamId }) }).catch(() => {}), 5000);
+    L.waak = setTimeout(() => mislukt('de camera stuurde geen beeld.'), 25000);
+  } catch(e){
+    mislukt(e.name === 'AbortError' ? 'de camera antwoordt niet.' : e.message + '. Zet in Homey bij deze camera Livebeeld op "RTSP, of doorsturen via deze app als dat mislukt".');
+  }
 }
 /* Eén momentopname ophalen (met sleutel), als blob tonen; vorige blob vrijgeven */
 const slotFout = {}, camPauze = {};     // slotFout[id][bron] = melding; camPauze[id] = { sleutel, tot } na mislukken
@@ -8063,15 +8257,30 @@ async function haalBeeld(bron, signal){
   if(!blob.size || !/^image\//.test(blob.type || 'image/')) throw new Error('geen beeld');
   return blob;
 }
-/* Momentopname ophalen: eerst het nieuwste beeldslot, lukt dat niet dan de andere (eufy: event-beeld/snapshot) */
+/* Eenvoudige vingerafdruk van een beeld, om te zien of het echt een nieuw beeld is (de tijd die Homey geeft is daarvoor niet betrouwbaar) */
+async function beeldAfdruk(blob){
+  const b = new Uint8Array(await blob.arrayBuffer()); let h = 2166136261;
+  for(let i = 0; i < b.length; i += Math.max(1, Math.floor(b.length / 20000))) h = Math.imul(h ^ b[i], 16777619);
+  return b.length + ':' + (h >>> 0);
+}
+const camAfdruk = {};                  // id → { [bron]: { h, t } }   t = moment waarop de afdruk veranderde (0 = al bekend bij de start)
+async function camOnthoud(id, bron, blob){
+  const h = await beeldAfdruk(blob), per = camAfdruk[id] ||= {}, oud = per[bron];
+  if(oud && oud.h === h) return false;
+  per[bron] = { h, t:oud ? Date.now() : 0 };
+  if(oud) (camBeeldT[id] ||= {})[bron] = Date.now();
+  return !!oud;
+}
+/* Momentopname ophalen: eerst het nieuwste beeldslot, lukt dat niet dan de andere (Event/Snapshot) */
 async function haalCam(id){
   const d = DEVS[id]; if(!d || camBezig[id] || DEMO() || d.available === false || cap(d,'onoff') === false) return;
-  const voork = camVoorkeur[id], past = s => voork && new RegExp(voork, 'i').test(s.naam + ' ' + s.bron) ? 1 : 0;
-  const sl = camSlots(d).sort((a, b) => past(b) - past(a) || (b.t ?? -1) - (a.t ?? -1)); if(!sl.length) return;   // voorkeur eerst, dan nieuwste
+  const E = camEvt && camEvt.id === id && camEvt.stand === 'wacht' ? camEvt : null;      // wachten op het beeld van een melding
+  const voork = E ? 'event' : camVoorkeur[id], past = s => voork && new RegExp(voork, 'i').test(s.naam + ' ' + s.bron) ? 1 : 0;
+  let sl = camSlots(d).sort((a, b) => past(b) - past(a) || (b.t ?? -1) - (a.t ?? -1)); if(!sl.length) return;   // voorkeur eerst, dan nieuwste
   const sleutel = sl.map(s => s.bron + '@' + (s.t ?? '')).join('|');
   const herlaad = camGrootId === id ? CAM_HERLAAD_GROOT_MS : CAM_HERLAAD_MS;
-  if(camUrl[id] && camGeladen[id] === sleutel && Date.now() - (camTijd[id] || 0) < herlaad) return;   // recent opgehaald
-  if(camPauze[id] && camPauze[id].sleutel === sleutel && Date.now() < camPauze[id].tot) return;   // na een fout niet elke 4 s opnieuw
+  if(!E && camUrl[id] && camGeladen[id] === sleutel && Date.now() - (camTijd[id] || 0) < herlaad) return;   // recent opgehaald
+  if(!E && camPauze[id] && camPauze[id].sleutel === sleutel && Date.now() < camPauze[id].tot) return;   // na een fout niet elke 4 s opnieuw
   camBezig[id] = true; slotFout[id] = slotFout[id] || {};
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), API_TIMEOUT_MS);
   let gelukt = false;
@@ -8079,12 +8288,17 @@ async function haalCam(id){
     for(const s of sl){
       try {
         const blob = await haalBeeld(s.bron, stop.signal);
-        const oud = camUrl[id]; camUrl[id] = URL.createObjectURL(blob); camTijd[id] = Date.now(); camGeladen[id] = sleutel;
-        delete camFout[id]; delete slotFout[id][s.bron]; delete camPauze[id]; camToont[id] = s.bron; gelukt = true;
-        const imgs = document.querySelectorAll(`img[data-camimg="${CSS.escape(id)}"]`);
-        if(imgs.length) imgs.forEach(im => im.src = camUrl[id]);
-        else document.querySelectorAll(`[data-camimg-wacht="${CSS.escape(id)}"]`).forEach(el => el.outerHTML = `<img data-camimg="${esc(id)}" src="${camUrl[id]}" alt="">`);
-        if(oud) setTimeout(() => URL.revokeObjectURL(oud), 2000);
+        const nieuw = await camOnthoud(id, s.bron, blob);
+        const oud = camUrl[id]; camTijd[id] = Date.now(); camGeladen[id] = sleutel;
+        delete camFout[id]; delete slotFout[id][s.bron]; delete camPauze[id]; gelukt = true;
+        if(nieuw || !oud || camToont[id] !== s.bron){
+          camUrl[id] = URL.createObjectURL(blob); camToont[id] = s.bron;
+          const imgs = document.querySelectorAll(`img[data-camimg="${CSS.escape(id)}"]`);
+          if(imgs.length) imgs.forEach(im => im.src = camUrl[id]);
+          else document.querySelectorAll(`[data-camimg-wacht="${CSS.escape(id)}"]`).forEach(el => el.outerHTML = `<img data-camimg="${esc(id)}" src="${camUrl[id]}" alt="">`);
+          if(oud) setTimeout(() => URL.revokeObjectURL(oud), 2000);
+        }
+        if(E && camEvt === E && (camAfdruk[id][s.bron].h !== E.basis)){ E.stand = 'nieuw'; }
         break;
       } catch(e){
         slotFout[id][s.bron] = e.name === 'AbortError' ? 'camera antwoordt niet' : e.message;
@@ -8097,8 +8311,19 @@ async function haalCam(id){
     }
   } finally {
     clearTimeout(timer); camBezig[id] = false;
+    if(E && camEvt === E && E.stand === 'wacht' && Date.now() > E.tot){ E.stand = 'geen'; camReserve(id); }
     document.querySelectorAll(`[data-camtijd="${CSS.escape(id)}"]`).forEach(el => el.innerHTML = camTijdHtml(id));
-    if(camGrootId === id && DEVS[id]) $('camGrootTijd').innerHTML = camTijdHtml(id) + camSlotsHtml(DEVS[id]);
+    if(camGrootId === id && DEVS[id]) tekenCamGroot();
+  }
+}
+/* Gebeurtenisbeelden alvast onthouden, zodat bij een melding duidelijk is welk beeld het vorige was. Dit maakt de camera niet wakker. */
+async function camVoorladen(){
+  if(DEMO() || document.hidden) return;
+  for(const id of Object.keys(CONFIG.cameraMeldingen?.perCamera || {})){
+    const d = DEVS[id], s = d && d.available !== false && camSlots(d).find(isEventSlot);
+    if(!s || camBezig[id] || (camEvt && camEvt.id === id && camEvt.stand === 'wacht')) continue;
+    if(camAfdruk[id]?.[s.bron] && camAfdruk[id][s.bron].gezien === s.t) continue;
+    try { await camOnthoud(id, s.bron, await haalBeeld(s.bron)); camAfdruk[id][s.bron].gezien = s.t; } catch(e){}
   }
 }
 /* Na een snapshot of gebeurtenis het beeld een paar keer opnieuw ophalen (eufy levert het met enige vertraging) */
@@ -8127,15 +8352,16 @@ async function zoekSnapKaart(id){
 }
 async function nieuweSnapshot(id){
   const d = DEVS[id]; if(!d || snapStatus[id] === 'bezig') return;
-  const zet = st => { snapStatus[id] = st; tekenCameras(); setTimeout(() => { if(snapStatus[id] === st){ delete snapStatus[id]; tekenCameras(); } }, st === 'bezig' ? 45000 : st.startsWith('fout') ? 120000 : 8000); };
+  const zet = st => { snapStatus[id] = st; tekenCameras(); setTimeout(() => { if(snapStatus[id] === st){ delete snapStatus[id]; tekenCameras(); } }, st === 'bezig' ? 90000 : st.startsWith('fout') ? 120000 : 8000); };
   if(DEMO()){ zet('ok'); return; }
   zet('bezig');
   try {
     let knopFout = null;
-    if(heeft(d,'CMD_SNAPSHOT')){                       // eufy-app: de knop CMD_SNAPSHOT is niet schrijfbaar ("Capability Not Setable"),
-      try {                                            // dus de actiekaart "Maak Snapshot" (action_CMD_SNAPSHOT) direct uitvoeren
-        await kaartActie(id, 'action_CMD_SNAPSHOT');
-        zet('ok'); camVernieuw(id, undefined, 'snap'); return;
+    if(heeft(d,'eufy_snapshot')){                      // Anker Eufy: actiekaart "Een momentopname maken"; de allereerste keer kan een minuut duren
+      try {
+        await kaartActie(id, eufyKaart(d, 'snapshot'), {}, 80000);
+        if(camEvt && camEvt.id === id) camEvt.stand = 'nieuw';
+        zet('ok'); camVernieuw(id, [300, 2000, 5000, 10000], 'snap'); return;
       } catch(e){ if(/403/.test(e.message)) throw e; knopFout = e; }   // anders: kaart opzoeken in de lijst met actiekaarten
     }
     const k = await zoekSnapKaart(id).catch(() => null);
@@ -8228,33 +8454,54 @@ async function camRonde(){
 }
 function startCamera(){ tekenCameras(); camRonde(); }
 function stopCamera(){ clearTimeout(camLus); camLus = null; }
-function openCam(id){ camGrootId = id; $('camGroot').classList.add('on'); tekenCamGroot(); camRonde(); }
+function openCam(id){
+  if(camGrootId && camGrootId !== id) stopLive();
+  if(camLive && camLive.stand === 'fout') camLive = null;
+  camGrootId = id; camKnopMelding = ''; $('camGroot').classList.add('on'); tekenCamGroot(); camRonde();
+  const d = DEVS[id]; if(d && d.class === 'doorbell') laadCamBerichten(d);
+}
 function sluitCam(){
-  camGrootId = null; $('camGroot').classList.remove('on'); $('camMelding').hidden = true; clearTimeout(camPopupTimer);
+  stopLive(); camEvt = null;
+  camGrootId = null; $('camGroot').classList.remove('on'); $('camMelding').hidden = true; clearTimeout(camPopupTimer); camPopupTimer = null;
   if($('page-camera').classList.contains('on')) camRonde(); else stopCamera();
 }
+function camSluitOver(sec){ const id = camGrootId; clearTimeout(camPopupTimer); camPopupTimer = setTimeout(() => { if(camGrootId === id) sluitCam(); }, sec * 1000); }
+/* Iemand kijkt of bedient iets: langer open laten. Ook zonder pop-up stopt livebeeld zo vanzelf (spaart de accu). */
+function camLanger(){ camSluitOver(CONFIG.cameraMeldingen?.liveSluitNaSec || 150); }
 
 /* ── Meldingen van de camera's: bij aanbellen, persoon, beweging … het beeld als pop-up ── */
 const CAM_SIGNALEN = [            // [capability, soort, tekst, prioriteit]
-  ['NTFY_PRESS_DOORBELL',      'aanbellen', 'Er wordt aangebeld',  5],
-  ['NTFY_KNOWN_FACE_DETECTION','persoon',   null,                  4],   // tekst = naam van de bekende persoon
-  ['NTFY_FACE_DETECTION',      'persoon',   'Persoon gezien',      4],
-  ['NTFY_LOITERING_DETECTION', 'persoon',   'Iemand blijft staan', 4],
-  ['NTFY_CRYING_DETECTED',     'huilen',    'Huilen gehoord',      3],
-  ['NTFY_VEHICLE_DETECTED',    'voertuig',  'Voertuig gezien',     2],
-  ['NTFY_PET_DETECTED',        'dier',      'Dier gezien',         2],
-  ['NTFY_SOUND_DETECTED',      'geluid',    'Geluid gehoord',      2],
-  ['NTFY_MOTION_DETECTION',    'beweging',  'Beweging',            1],
-  ['alarm_motion',             'beweging',  'Beweging',            1],
+  ['eufy_detect_ring',             'aanbellen', 'Er wordt aangebeld',   9],
+  ['eufy_detect_package_delivered','pakket',    'Pakket bezorgd',       7],
+  ['eufy_detect_package_taken',    'pakket',    'Pakket meegenomen',    7],
+  ['eufy_detect_stranger',         'persoon',   'Onbekende persoon',    6],
+  ['eufy_detect_person',           'persoon',   'Persoon gezien',       5],
+  ['eufy_detect_crying',           'huilen',    'Huilen gehoord',       4],
+  ['eufy_detect_vehicle',          'voertuig',  'Voertuig gezien',      3],
+  ['eufy_detect_pet',              'dier',      'Dier gezien',          3],
+  ['eufy_detect_sound',            'geluid',    'Geluid gehoord',       2],
+  ['alarm_motion',                 'beweging',  'Beweging',             1],
 ];
 let camVorige = null, camPopupTimer = null;
-const camLaatstePopup = {};
+let camEvt = null;                     // lopende melding: { id, soort, prio, basis, tot, stand:'wacht'|'nieuw'|'geen' }
+const camLaatstePopup = {}, camLaatsteBel = {};
+let camSnelTik = 0;
+/* De deurbel vaker nakijken dan de rest van het huis: anders komt een melding tot 8 seconden te laat */
+async function camSnel(){
+  const M = CONFIG.cameraMeldingen; if(!M || !M.aan || DEMO() || document.hidden || !CFG.token || !camVorige) return;
+  camSnelTik++;
+  await Promise.all(Object.keys(M.perCamera).filter(id => DEVS[id] && (DEVS[id].class === 'doorbell' || camSnelTik % 2 === 0)).map(async id => {
+    if(camSnel['b' + id]) return; camSnel['b' + id] = true;                      // vorige vraag loopt nog
+    try { const d = await homey('/api/manager/devices/device/' + id, { timeout:6000 }); if(d && d.id) DEVS[id] = d; } catch(e){} finally { camSnel['b' + id] = false; }
+  }));
+  try { camMeldingen(); } catch(e){}
+}
 function camMeldingen(){
   const M = CONFIG.cameraMeldingen; if(!M || !M.aan || DEMO()) return;
   const nu = {};
   for(const id of Object.keys(M.perCamera)){
     const d = DEVS[id]; if(!d) continue;
-    nu[id] = { stempel:camStempel(d) };
+    nu[id] = {};
     for(const [k] of CAM_SIGNALEN) nu[id][k] = cap(d, k);
   }
   const vorige = camVorige; camVorige = nu;
@@ -8264,41 +8511,42 @@ function camMeldingen(){
     const oud = vorige[id]; if(!oud) continue;
     const soorten = M.perCamera[id] || [];
     for(const [k, soort, tekst, prio] of CAM_SIGNALEN){
-      if(!soorten.includes(soort)) continue;
-      const v = st[k], w = oud[k];
-      const nieuw = k === 'NTFY_KNOWN_FACE_DETECTION' ? (v && v !== w) : (v === true && w !== true);
-      if(nieuw && !(snapStatus[id] === 'bezig' || snapStatus[id] === 'ok')) camVernieuw(id, [1500, 5000, 12000], 'event');              // eufy zet bij een gebeurtenis een nieuw beeld klaar
-      if(nieuw && (!beste || prio > beste.prio)) beste = { id, prio, soort, tekst:tekst || `${v} gezien` };
+      if(!soorten.includes(soort) || !(st[k] === true && oud[k] !== true)) continue;
+      if(!beste || prio > beste.prio) beste = { id, prio, soort, tekst };
     }
-    // nieuw gebeurtenisbeeld zonder los signaal: als beweging behandelen
-    if(!beste && st.stempel && oud.stempel && st.stempel !== oud.stempel && soorten.includes('beweging'))
-      beste = { id, prio:1, soort:'beweging', tekst:'Nieuwe gebeurtenis' };
   }
   if(beste) toonCamPopup(beste);
 }
+function camMeldingBalk(m){
+  const el = $('camMelding'); el.className = 'cam-melding ' + m.soort; el.hidden = false;
+  el.innerHTML = `${ic({ aanbellen:'door', persoon:'users', pakket:'pakket' }[m.soort] || 'camera')}<b>${esc(m.tekst)}</b><span>${esc(DEVS[m.id] ? camNaam(DEVS[m.id]) : '')} · ${tijdStr(Date.now())}</span>`;
+}
 function toonCamPopup(m){
-  const M = CONFIG.cameraMeldingen, nu = Date.now();
-  if(m.soort !== 'aanbellen' && nu - (camLaatstePopup[m.id] || 0) < M.rustSec * 1000) return;
-  if(camGrootId && camGrootId !== m.id && m.soort !== 'aanbellen') return;   // er staat al een andere camera open
-  camLaatstePopup[m.id] = nu;
-  try { if(window.fully){ fully.turnScreenOn(); } } catch(e){}               // Fully Kiosk: scherm aan (als de JavaScript-koppeling aan staat)
-  const el = $('camMelding');
-  el.className = 'cam-melding ' + m.soort; el.hidden = false;
-  el.innerHTML = `${ic(m.soort === 'aanbellen' ? 'door' : m.soort === 'persoon' ? 'users' : 'camera')}<b>${esc(m.tekst)}</b><span>${esc(DEVS[m.id]?.name || '')} · ${tijdStr(nu)}</span>`;
-  if(m.soort === 'aanbellen'){
-    dingDong();
-    const d = DEVS[m.id];
-    if(M.snapshotBijAanbellen && d && heeft(d,'CMD_SNAPSHOT') && d.available !== false){
-      snapStatus[m.id] = 'bezig';
-      kaartActie(m.id, 'action_CMD_SNAPSHOT')
-        .then(() => { snapStatus[m.id] = 'ok'; camVernieuw(m.id, undefined, 'snap'); })
-        .catch(e => { snapStatus[m.id] = 'fout:' + e.message; })
-        .finally(() => { if(camGrootId === m.id) tekenCamGroot(); setTimeout(() => { delete snapStatus[m.id]; if(camGrootId === m.id) tekenCamGroot(); }, 8000); });
-    }
-  }
-  openCam(m.id);
-  clearTimeout(camPopupTimer);
-  camPopupTimer = setTimeout(() => { if(camGrootId === m.id) sluitCam(); }, M.sluitNaSec * 1000);
+  const M = CONFIG.cameraMeldingen, nu = Date.now(), bel = m.soort === 'aanbellen';
+  if(bel && nu - (camLaatsteBel[m.id] || 0) < 15000) return;                    // zelfde druk op de bel
+  const loopt = camEvt && camEvt.id === m.id && camGrootId === m.id;
+  if(loopt && !bel){                                                            // zelfde moment, preciezere melding (eerst beweging, dan persoon)
+    if(m.prio > camEvt.prio){ camEvt.prio = m.prio; camEvt.soort = m.soort; camMeldingBalk(m); } return; }
+  if(!bel && nu - (camLaatstePopup[m.id] || 0) < M.rustSec * 1000) return;
+  if(camGrootId && camGrootId !== m.id && !bel) return;                         // er staat al een andere camera open
+  camLaatstePopup[m.id] = nu; if(bel) camLaatsteBel[m.id] = nu;
+  try { if(window.fully){ fully.turnScreenOn(); } } catch(e){}                  // Fully Kiosk: scherm aan (als de JavaScript-koppeling aan staat)
+  const d = DEVS[m.id], slot = d && camSlots(d).find(isEventSlot), af = slot && camAfdruk[m.id]?.[slot.bron];
+  const net = af && af.t && nu - af.t < 12000;                                  // het nieuwe beeld was er al voordat de melding binnenkwam
+  camEvt = { id:m.id, soort:m.soort, prio:m.prio, basis:af ? af.h : null, tot:nu + M.beeldWachtSec * 1000, stand:net || !slot ? (slot ? 'nieuw' : 'geen') : 'wacht' };
+  camVoorkeur[m.id] = 'event';
+  camMeldingBalk(m);
+  if(bel) dingDong();
+  openCam(m.id); camSluitOver(M.sluitNaSec);
+  if((M.liveBij?.[m.id] || []).includes(m.soort) && !(camLive && camLive.id === m.id && camLive.stand !== 'fout')) startLive(m.id);
+  else if(camEvt.stand === 'geen') camReserve(m.id);
+}
+/* Geen livebeeld en geen nieuw gebeurtenisbeeld: zelf een momentopname laten maken (alleen waar dat is ingesteld) */
+function camReserve(id){
+  const E = camEvt; if(!E || E.id !== id || E.stand === 'nieuw' || E.reserve) return;
+  if(camLive && camLive.id === id && camLive.stand !== 'fout') return;          // live loopt of start nog
+  if(!(CONFIG.cameraMeldingen.snapshotBij?.[id] || []).includes(E.soort)) return;
+  E.reserve = true; nieuweSnapshot(id);
 }
 /* Zacht belgeluid (alleen als de browser geluid toestaat) */
 function dingDong(){
@@ -8312,7 +8560,9 @@ function dingDong(){
     });
   } catch(e){}
 }
-document.addEventListener('visibilitychange', () => { if(!document.hidden) camRonde(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden) stopLive(); else camRonde(); });
+setInterval(camSnel, Math.max(1, CONFIG.cameraMeldingen?.snelSec || 2) * 1000);
+setInterval(camVoorladen, 30000); setTimeout(camVoorladen, 5000);
 
 /* ═════════════════════════════════════════════
    VERVERSEN
