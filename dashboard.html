@@ -2497,9 +2497,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '172';
+const DASHBOARD_VERSIE = '173';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'173', datum:'30-12-2026', punten:[ 'Oud & nieuw: op de tablet verscheen de nieuwjaarsachtergrond maar 2 seconden, daarna kwam de kerstfoto terug. Een later binnenkomende kerstfoto overschrijft de nieuwjaarsachtergrond nu niet meer.' ] },
   { v:'172', datum:'30-12-2026', punten:[ 'Oud & nieuw: van 27 december t/m 1 januari wordt de kerstkaart op het hoofddashboard een aftelkaart tot middernacht (dagen, uren, minuten, seconden), met de knoppen voor de kerstverlichting.', 'Op 1 januari staat er "Gelukkig nieuwjaar!" met een gouden gloed.', 'Staat er een nieuwjaarsachtergrond klaar, dan komt die in plaats van de kerstachtergrond, met gouden glinsters in plaats van sneeuw.' ] },
   { v:'171', datum:'28-12-2026', punten:[ 'Camera\'s, deurbel, Homebase en stofzuiger werken nu via de nieuwe Homey-app Anker Eufy.',
     'Bij aanbellen of beweging wacht de pop-up op het nieuwe beeld en toont niet meer het vorige alsof het nieuw is. De deurbel wordt elke 2 seconden nagekeken in plaats van elke 8.',
@@ -2675,7 +2676,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '30-12-2026 07:58';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '30-12-2026 19:34';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -3494,12 +3495,14 @@ function xmasHangLichtjes(){
 }
 /* Kijkt of er een eigen kerstachtergrond op de Homey staat; zo ja, dan die gebruiken i.p.v. de tekeningen */
 const XMAS_FOTO = ['img/kerst_achtergrond.webp', 'img/kerst_achtergrond.jpg', 'img/kerst_achtergrond.png'];
-function xmasFotoZoek(i = 0){
+var xmasFotoRonde = 0;
+function xmasFotoZoek(i = 0, ronde = ++xmasFotoRonde){
   const lijst = document.body.classList.contains('nj-foto') ? [...NJ_FOTO, ...XMAS_FOTO] : XMAS_FOTO;   // oud & nieuw: eerst de nieuwjaarsfoto
-  if(i >= lijst.length) return;
+  if(i >= lijst.length || ronde !== xmasFotoRonde) return;
   const im = new Image();
-  im.onload = () => { const f = $('xmasFoto'); if(!f) return; f.style.backgroundImage = `url("${lijst[i]}")`; document.body.classList.add('xmas-foto'); };
-  im.onerror = () => xmasFotoZoek(i + 1);
+  // Alleen de laatste zoekronde mag de achtergrond zetten: een kerstfoto die later binnenkomt, overschrijft de nieuwjaarsfoto niet meer
+  im.onload = () => { if(ronde !== xmasFotoRonde) return; const f = $('xmasFoto'); if(!f) return; f.style.backgroundImage = `url("${lijst[i]}")`; document.body.classList.add('xmas-foto'); };
+  im.onerror = () => xmasFotoZoek(i + 1, ronde);
   im.src = lijst[i];
 }
 /* Sneeuw: klein canvas, ~60 vlokjes, max ~30 fps, stopt vanzelf bij een verborgen tabblad (rAF) */
