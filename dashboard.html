@@ -283,6 +283,29 @@ svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; s
 .tile.tile-radio.on .ico, .tile.tile-radio.on .pwr { background:rgba(167,139,250,.16); color:var(--purple); }
 .tile.tile-radio.on .t-state { color:var(--purple); }
 .tile.busy { opacity:.6; }
+/* Touwtje uit de brievenbus: rode balk op elke pagina, blijft bovenaan staan */
+.vd-alarm { position:sticky; top:0; z-index:40; display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; padding:12px 16px; border-radius:var(--r);
+  background:#B3202A; border:2px solid #FF8A90; color:#fff; animation:vdAlarm 1.6s ease-in-out infinite; }
+.vd-alarm > svg { width:32px; height:32px; flex-shrink:0; }
+.vd-alarm > div { flex:1 1 200px; min-width:0; } .vd-alarm b { display:block; font-size:1.2rem; line-height:1.25; } .vd-alarm small { font-size:var(--fs-sm); color:#fff; }
+.vd-alarm button { min-height:48px; padding:0 18px; border:0; border-radius:12px; background:#fff; color:#8C1019; font:inherit; font-weight:700; cursor:pointer; }
+@keyframes vdAlarm { 50% { box-shadow:0 0 0 6px rgba(242,84,91,.45); } }
+@media (prefers-reduced-motion:reduce){ .vd-alarm { animation:none; } }
+.vd-rood { color:var(--red); }
+#page-home .vd-pil { container-type:normal; grid-template-columns:136px; flex-shrink:0; }
+/* Voordeurslot: brede kaart, statuspil en vasthoudknoppen */
+.vd-kaart { grid-column:1 / -1; padding:12px; gap:10px; }
+.vd-kaart .vd-rij { display:flex; align-items:center; gap:12px; }
+.vd-kaart .t-name { font-size:var(--fs-md); font-weight:700; } .vd-kaart .t-state { font-size:var(--fs-sm); color:var(--text-muted); }
+.vd-kaart .vd-accu { font-size:var(--fs-sm); color:var(--text-muted); white-space:nowrap; } .vd-kaart .vd-accu.laag { color:var(--red); font-weight:700; }
+.vd-kaart.vd-amber { border-color:var(--amber-border); } .vd-kaart.vd-amber .t-state { color:var(--amber); }
+.vd-kaart.vd-red .t-state { color:var(--red); }
+.vd-knoppen { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.vd-knoppen .st-knop { padding:0 8px; font-size:var(--fs-sm); } .vd-knoppen .st-knop svg, .vd-touw svg { width:18px; height:18px; flex-shrink:0; }
+.vd-touw { min-height:48px; border-radius:12px; border:1px solid var(--red); background:var(--red-dim); color:var(--red); font-size:var(--fs-sm); font-weight:700; display:flex; align-items:center; gap:8px; padding:0 12px; }
+[data-vd-houd] { position:relative; overflow:hidden; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+[data-vd-houd]::after { content:''; position:absolute; left:0; bottom:0; height:4px; width:100%; background:var(--amber); transform:scaleX(0); transform-origin:left; }
+[data-vd-houd].vd-houdt::after { transform:scaleX(1); transition:transform 1.5s linear; }
 .tile.flash { border-color:var(--blue); }
 .tile.off-line { cursor:default; }
 .tile.off-line .t-state { color:var(--red); }
@@ -1774,12 +1797,13 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
 </nav>
 
 <main class="main">
+  <div class="vd-alarm" id="vdAlarm" role="alert" hidden></div>
   <!-- ═══════════ HOOFDDASHBOARD ═══════════ -->
   <section class="page on" id="page-home">
     <div class="statusbar"><div class="kerst-slinger" id="kerstSlinger" hidden aria-hidden="true"></div>
       <div class="kop-links"><h1 class="met-icoon"><span class="logo-sneeuw" id="logoSneeuw" hidden aria-hidden="true"><svg viewBox="4 15 56 37"><path d="M8.2 31.6 17.5 20.6 24.5 29.1 33 18.2 46 31.2 C40 30 36 27 33 23.8 C30 27 27.5 30 24.5 31 C22 29 20 27 17.5 25 C14 28 11 30.5 8.2 31.6Z" fill="#F8FAFC" opacity=".95"/></svg></span><img class="titel-icoon" id="titelIcoon" alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%224%2015%2056%2037%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23232B38%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23121821%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22z%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFC24D%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23F59E0B%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M37.2%2021.4%2046%2030.2%2048.8%2027.4%2040%2018.6Z%22%20fill%3D%22url%28%23z%29%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23EAF0F7%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M9%2050V30.5L17.5%2020%2024.5%2028.5%2033%2017.5%2057%2041.5%22/%3E%3Cpath%20d%3D%22M41%2025.5V50%22/%3E%3Cpath%20d%3D%22M52.5%2037V50%22/%3E%3Cpath%20d%3D%22M6%2050H58%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23F5A524%22%3E%3Crect%20x%3D%2214%22%20y%3D%2233%22%20width%3D%225%22%20height%3D%226%22%20rx%3D%221%22/%3E%3Crect%20x%3D%2228%22%20y%3D%2233%22%20width%3D%225%22%20height%3D%226%22%20rx%3D%221%22/%3E%3C/g%3E%3C/svg%3E">Hoofddashboard</h1><div class="bewoners" id="bewoners"></div></div>
       <div class="top-rechts"><div class="top-knoppen" id="huisKaarten"></div>
-      <div class="top-eind"><span class="pill demo" id="status"><i></i><span id="statusTekst">Demo</span></span></div></div>
+      <div class="top-eind"><div class="top-knoppen vd-pil" id="vdPil"></div><span class="pill demo" id="status"><i></i><span id="statusTekst">Demo</span></span></div></div>
       <div class="top-meldingen">
 </div>
     </div>
@@ -1798,7 +1822,7 @@ input[type=range] { width:100%; height:var(--tap); accent-color:var(--amber); cu
           <div class="nb-kop"><span>Nu belangrijk</span><button class="nb-plus" data-pakje-plus="1" aria-label="Pakje toevoegen" title="Pakje toevoegen"><span data-icon="pakket"></span>+ Pakje</button></div>
           <div class="nb-lijst">
             <span class="rdw-chips" id="afvalChip"></span><button class="pakje-chip" id="pakjeChip" hidden data-pakjes="1"></button>
-            <span class="rdw-chips" id="rdwChips"></span><span class="rdw-chips" id="notionChip"></span><span class="rdw-chips" id="bandChip"></span>
+            <span class="rdw-chips" id="rdwChips"></span><span class="rdw-chips" id="notionChip"></span><span class="rdw-chips" id="bandChip"></span><span class="rdw-chips" id="vdChip"></span>
             <span class="rdw-chips" id="nuVars"></span>
           </div>
         </div>
@@ -2312,6 +2336,7 @@ const CONFIG = {
     { id:'gordijnen',                            naam:'Gordijnen',       soort:'gordijnen',  icoon:'blinds' },    // opent de gordijnen in een pop-up
     { id:'beveiliging',                          naam:'Beveiliging',     soort:'beveiliging', icoon:'schild' },   // alarm (Heimdall) + deuren/ramen
     { id:'1c839519-0264-408b-bf5e-6b68ac9830b2', naam:'The Frame',       soort:'tv',         icoon:'scherm' },    // Samsung-tv (app Samsung SmartTV); opent de afstandsbediening
+    { id:'voordeurslot',                         naam:'Voordeur',        soort:'deurslot',   icoon:'slot' },      // brede kaart met knoppen (LOQED)
     { id:'radio',                                naam:'Muziek',          soort:'radio',      icoon:'music' },     // volle breedte onderaan
   ],
   // Tv-apps: naam + app-id van Samsung. Alleen apps die op de tv zijn geïnstalleerd starten echt.
@@ -2327,6 +2352,14 @@ const CONFIG = {
     { naam:'Spotify',     appId:'3201606009684', dialId:'com.spotify.Spotify' },
   ],
   // Beveiliging: het dashboard zet alleen Heimdall; de flow "*Alarm Heimdal" zet de camera's mee (de Homebase zelf niet).
+  // Voordeurslot (LOQED). Sleutelnamen en e-mailadressen worden hier bewust niet opgehaald of getoond.
+  voordeurslot: {
+    id: '9849c9a5-63d8-4225-b447-fb71341867c6', naam:'Voordeur',
+    deurbel: 'e1befd2d-404c-4d5e-9291-6711fc00b816',      // bij deze camera staat de knop om te openen
+    houdMs: 1500,                                         // zo lang vasthouden om van slot te halen of te openen
+    bevestigSec: 25,                                      // zo lang wachten tot het slot de nieuwe stand meldt
+    accuLaag: 20,
+  },
   beveiliging: {
     heimdall: '35526868-ac1d-4697-826a-965d616bd07b',     // Surveillance (Heimdall)
     eufy:     '12fba6f3-abd9-416c-aa64-0247abd75685',     // Homebase 3 (alleen tonen)
@@ -2548,9 +2581,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '175';
+const DASHBOARD_VERSIE = '176';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'176', datum:'01-01-2027', punten:[ 'Voordeurslot: de stand staat bovenaan het hoofddashboard en in een eigen kaart onder de tegels. Op slot doen gaat met één tik; van slot halen en openen alleen door de knop vast te houden.', 'Bij de deurbel staat nu een knop om de voordeur te openen (vasthouden).', 'Hangt het touwtje uit de brievenbus, dan staat er op elke pagina een rode balk met een knop om het binnen te halen.', 'Een lege batterij van het slot verschijnt bij Nu belangrijk.' ] },
   { v:'175', datum:'01-01-2027', punten:[ 'Zon & zelfverbruik: de verwachting rekent nu met jullie echte panelen: 12 × 375 Wp = 4,5 kWp, 6 op het oosten en 6 op het westen (was een aanname van 4 kWp). De dakhelling is geschat op 45° aan de hand van een foto van het huis (was 35°).' ] },
   { v:'174', datum:'01-01-2027', punten:[ 'Salderen is gestopt: nieuwe pagina Zon & zelfverbruik. Tik op het zonblok rechtsonder op het hoofddashboard, of op Zelfverbruik bij Energie.', 'Hoofddashboard: rechtsonder een compacte dagstrook per uur. Groen = stroom over, oranje = zon dekt het verbruik, blauw = van het net; vaag = verwachting. Rechts zie je wat je nu teruglevert of afneemt en hoeveel van de zonnestroom je vandaag zelf gebruikt.', 'Grote weergave: opgewekt, zelf gebruikt (met wat dat bespaart), teruggeleverd (€ 0,01/kWh), van het net en zelfvoorzienend, een grafiek per uur met verwachting, de beste momenten om te verbruiken voor vandaag, morgen en overmorgen, en het zelfverbruik van de afgelopen 7 dagen.', 'De verwachting komt van Open-Meteo (zonkracht op een oost- en westdak). Zolang de SolarEdge nog niet in Homey zit, is de opwek een schatting; teruglevering en afname zijn gemeten met de P1-meter.' ] },
   { v:'173', datum:'30-12-2026', punten:[ 'Oud & nieuw: op de tablet verscheen de nieuwjaarsachtergrond maar 2 seconden, daarna kwam de kerstfoto terug. Een later binnenkomende kerstfoto overschrijft de nieuwjaarsachtergrond nu niet meer.' ] },
@@ -2807,6 +2841,7 @@ const ICONS = {
   ac:'<rect x="2" y="4" width="20" height="9" rx="2"/><path d="M6 17v2M12 17v4M18 17v2M6 9h12"/>',
   mirror:'<rect x="5" y="2" width="14" height="20" rx="7"/>',
   slot:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  slotOpen:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>',
   deurOpen:'<path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h20M13 20V3.5a1 1 0 0 0-1.2-1L6 4v16"/><path d="M10 12v.01"/>',
   taart:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   munten:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
@@ -2894,6 +2929,7 @@ const DEMO_RAW = {
   'demo-zo1':['Bewegingssensor zolder','sensor','6a48add5-7349-4ff3-84b9-812e2d706e50',{alarm_motion:false,measure_battery:24}], 'demo-zo2':['Lamp zolder','light','6a48add5-7349-4ff3-84b9-812e2d706e50',{onoff:false,dim:1}],
   '35526868-ac1d-4697-826a-965d616bd07b':['Surveillance','sensor',Z.thuis,{homealarm_state:'disarmed',alarm_heimdall:false}],
   '12fba6f3-abd9-416c-aa64-0247abd75685':['Homebase 3','homealarm',Z.gang,{eufy_arming_armingmode:'1'}],
+  '9849c9a5-63d8-4225-b447-fb71341867c6':['Voordeur','lock',Z.gang,{locked:true,open:false,open_house_mode:false,measure_battery:100}],
   'e00ca790-f895-4f5d-b9ee-2cfcb8456852':['Dakraam sensor','sensor',Z.thuis,{alarm_contact:true,measure_battery:100}],
   'a84f128a-a655-4c1b-bf90-479876315fcc':['Deursensor Achterdeur','sensor',Z.achter,{alarm_contact:false,measure_battery:100}],
   '1bb1aad1-93a1-4ea9-90fd-339cc7236186':['Deursensor poort','sensor',Z.achter,{alarm_contact:false,measure_battery:83}],
@@ -3087,6 +3123,7 @@ function miniKaart(icoon, kleur, titel, waarde, actie, sub){
 }
 
 function tekenLinks(){
+  $('vdPil').innerHTML = vdPil();
   // Weer
   const w = dev(CONFIG.apparaten.weer);
   $('weerTemp').textContent = typeof cap(w,'current_temp') === 'number' ? Math.round(cap(w,'current_temp')) + '°C' : '–';
@@ -3232,6 +3269,7 @@ function tegelHtml(t){
   if(t.soort === 'radio') return radioTegelHtml(t);
   if(t.soort === 'gordijnen') return gordijnTegelHtml(t);
   if(t.soort === 'beveiliging') return bevTegelHtml(t);
+  if(t.soort === 'deurslot') return vdKaartHtml(t);
   const d = dev(t.id);
   if(!d) return '';
   const offline = d.available === false;
@@ -3267,7 +3305,7 @@ function tegelHtml(t){
     <div class="t-top"><div class="ico">${ic(t.icoon)}</div>${rechts}</div>
     <div><div class="t-name">${esc(t.naam)}</div><div class="t-state">${esc(staat)}</div></div></div>`;
 }
-function tekenTegels(){ if(gordijnSleept) return;   // niet verversen terwijl je een gordijn versleept
+function tekenTegels(){ if(gordijnSleept || vdHoudEl) return;   // niet verversen terwijl je een gordijn versleept
   // Muziek (radio) bovenaan, boven de scènes; de kerstkaart onderaan
   const tg = [...CONFIG.tegels.filter(t => t.soort === 'radio'), ...CONFIG.tegels.filter(t => t.soort !== 'radio')].map(tegelHtml);
   if(kerstAan() || njPeriode()) tg.push(kerstKaartHtml());
@@ -3284,6 +3322,69 @@ function gordijnTegelHtml(t){
     <div class="t-top"><div class="ico">${ic(t.icoon)}</div><div class="pwr">${ic('rechts')}</div></div>
     <div><div class="t-name">${esc(t.naam)}</div><div class="t-state">${esc(staat)}</div></div></div>`;
 }
+/* ═════════ VOORDEURSLOT (LOQED) ═════════
+   Op slot doen = één tik. Van slot halen en openen = vasthouden. Een opdracht telt pas als gelukt wanneer het slot de stand zelf meldt. */
+const VD = CONFIG.voordeurslot;
+let vdWacht = null, vdFout = '', vdFoutT = null, vdHoudEl = null, vdHoudT = null;
+const vdTijd = t => { if(!t) return ''; const d = new Date(t), u = d.toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit' });
+  return d.toDateString() === new Date().toDateString() ? 'sinds ' + u : 'sinds ' + d.toLocaleDateString('nl-NL', { day:'numeric', month:'short' }) + ' ' + u; };
+function vdStand(){
+  const d = dev(VD.id); if(!d) return null;
+  const op = cap(d,'locked'), open = cap(d,'open') === true, accu = cap(d,'measure_battery');
+  if(vdWacht && (vdWacht.wat === 'lock' ? op === true : vdWacht.wat === 'unlock' ? op === false : open)) vdWacht = null;
+  const S = { d, op, accu, laag:typeof accu === 'number' && accu <= VD.accuLaag, touw:cap(d,'open_house_mode') === true, weg:d.available === false };
+  if(S.weg)                 Object.assign(S, { kleur:'red', icoon:'slot', tekst:'Niet bereikbaar', sub:'' });
+  else if(vdWacht)          Object.assign(S, { kleur:'blue', icoon:'slot', tekst:{ lock:'Gaat op slot…', unlock:'Gaat van slot…', open:'Gaat open…' }[vdWacht.wat], sub:'wacht op het slot' });
+  else if(open)             Object.assign(S, { kleur:'amber', icoon:'deurOpen', tekst:'Open', sub:vdTijd(capT(d,'open')) });
+  else if(op === true)      Object.assign(S, { kleur:'green', icoon:'slot', tekst:'Op slot', sub:vdTijd(capT(d,'locked')) });
+  else if(op === false)     Object.assign(S, { kleur:'amber', icoon:'slotOpen', tekst:'Niet op slot', sub:vdTijd(capT(d,'locked')) });
+  else                      Object.assign(S, { kleur:'', icoon:'slot', tekst:'Onbekend', sub:'nog niets gemeld' });
+  return S;
+}
+function vdAlarmBalk(S){ const el = $('vdAlarm'), aan = !!(S && S.touw); el.hidden = !aan;      // ook tonen als het slot even onbereikbaar is
+  zetHtml(el, aan ? `${ic('deurOpen')}<div><b>Touwtje hangt uit de brievenbus</b><small>De voordeur kan zonder sleutel open${capT(S.d,'open_house_mode') ? ' · ' + vdTijd(capT(S.d,'open_house_mode')) : ''}</small></div><button data-vd="touw-uit">Haal touwtje binnen</button>` : ''); }
+function vdPil(){ const S = vdStand(); vdAlarmBalk(S); if(!S) return '';
+  if(S.touw) return miniKaart('deurOpen', 'red', VD.naam, esc(VD.naam), '', '<b class="vd-rood">Touwtje uit!</b>');
+  return miniKaart(S.icoon, S.kleur, VD.naam, esc(VD.naam), '', S.kleur === 'amber' ? `<b class="aan-amber">${esc(S.tekst)}</b>` : esc(S.tekst)); }
+const vdHoudKnop = (wat, icoon, tekst) => `<button class="st-knop" data-vd-houd="${wat}" aria-label="${esc(tekst)}, houd vast">${ic(icoon)}<span>Houd vast: ${esc(tekst)}</span></button>`;
+function vdKaartHtml(t){
+  const S = vdStand(), c = $('vdChip');
+  if(c) c.innerHTML = S && S.laag ? `<span class="rdw-chip rood">${ic('batterij')}<span class="pk-chip-tekst"><span>Slot voordeur</span><small>batterij ${Math.round(S.accu)}%</small></span></span>` : '';
+  if(!S) return '';
+  return `<div class="card vd-kaart vd-${S.kleur || 'grijs'}">
+    <div class="vd-rij"><div class="ico ${S.kleur}">${ic(S.icoon)}</div>
+      <div class="grow" style="flex:1;min-width:0"><div class="t-name">${esc(t.naam)}</div><div class="t-state">${esc(vdFout || [S.tekst, S.sub].filter(Boolean).join(' · '))}</div></div>
+      ${typeof S.accu === 'number' ? `<span class="vd-accu ${S.laag ? 'laag' : ''}">accu ${Math.round(S.accu)}%</span>` : ''}</div>
+    ${S.touw ? `<div class="vd-touw">${ic('deurOpen')}<span>Touwtje hangt uit de brievenbus</span></div>` : ''}
+    ${S.weg || vdWacht ? '' : `<div class="vd-knoppen">${S.op === true ? vdHoudKnop('unlock', 'slotOpen', 'van slot') : `<button class="st-knop primair" data-vd="lock">${ic('slot')}<span>Op slot doen</span></button>`}${vdHoudKnop('open', 'deurOpen', 'open')}</div>`}</div>`;
+}
+function vdCamKnop(d){ if(d.id !== VD.deurbel) return ''; const S = vdStand(); if(!S || S.weg) return '';
+  return vdWacht ? `<span class="kopje">${esc(S.tekst)}</span>` : vdHoudKnop('open', 'deurOpen', 'deur open') + (vdFout ? `<span class="kopje">${esc(vdFout)}</span>` : ''); }
+function vdTeken(){ tekenLinks(); tekenTegels(); if(camGrootId && DEVS[camGrootId]) tekenCamKnoppen(DEVS[camGrootId]); }
+function vdMeld(t){ vdFout = t; clearTimeout(vdFoutT); vdFoutT = setTimeout(() => { vdFout = ''; vdTeken(); }, 30000); }
+async function vdDoe(wat){
+  const d = dev(VD.id); if(!d || d.available === false || vdWacht) return;
+  const zet = (k, v) => { if(d.capabilitiesObj[k]) d.capabilitiesObj[k].value = v; };
+  if(wat === 'touw-uit'){ await opdracht(() => zetCap(VD.id, 'open_house_mode', false), () => zet('open_house_mode', false)); return; }
+  const [k, v] = { lock:['locked', true], unlock:['locked', false], open:['open', true] }[wat] || []; if(!k) return;
+  vdFout = ''; const W = vdWacht = { wat }; vdTeken();
+  const ok = await opdracht(() => zetCap(VD.id, k, v), () => { zet('open', wat === 'open'); zet('locked', wat === 'lock'); });
+  if(!ok){ if(vdWacht === W) vdWacht = null; vdMeld('Mislukt, controleer de deur'); return vdTeken(); }
+  if(DEMO()){ if(wat === 'open') setTimeout(() => { zet('open', false); vdTeken(); }, 5000); return; }
+  [3, 8, 15].forEach(s => setTimeout(() => { if(vdWacht === W) verversApparaten(); }, s * 1000));
+  setTimeout(() => { if(vdWacht !== W) return; vdWacht = null; vdMeld('Niet bevestigd door het slot, controleer de deur'); vdTeken(); }, VD.bevestigSec * 1000);
+}
+function vdLos(){ clearTimeout(vdHoudT); const el = vdHoudEl; vdHoudEl = null; el?.classList.remove('vd-houdt'); }
+function vdPak(el){ vdLos(); vdHoudEl = el; el.classList.add('vd-houdt');
+  vdHoudT = setTimeout(() => { const w = el.dataset.vdHoud; vdLos(); vdDoe(w); }, VD.houdMs); }
+document.addEventListener('pointerdown', e => { const el = e.target.closest?.('[data-vd-houd]'); if(el && e.button === 0) vdPak(el); });
+['pointerup','pointercancel'].forEach(ev => document.addEventListener(ev, () => { if(vdHoudEl) vdLos(); }, true));
+document.addEventListener('pointermove', e => { if(vdHoudEl && !vdHoudEl.contains(document.elementFromPoint(e.clientX, e.clientY))) vdLos(); }, true);
+document.addEventListener('keydown', e => { const el = e.target.closest?.('[data-vd-houd]'); if(el && !e.repeat && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); vdPak(el); } });
+document.addEventListener('keyup', () => { if(vdHoudEl) vdLos(); });
+window.addEventListener('blur', () => { if(vdHoudEl) vdLos(); });
+document.addEventListener('contextmenu', e => { if(e.target.closest?.('[data-vd-houd]')) e.preventDefault(); });
+
 /* ═════════ BEVEILIGING ═════════ */
 const BV = CONFIG.beveiliging;
 let bvOpen = false, bvVraag = null, bvVraagT = null, bvBezig = null;
@@ -8186,6 +8287,8 @@ function rdwTerug(){ const st = rdwStaat(); delete st.apk; rdwBewaar(st); }
 /* Eén klik-afhandelaar voor de hele pagina */
 document.addEventListener('click', e => {
   if(e.target.closest('[data-slot]')){ e.preventDefault(); return; }
+  if(e.target.closest('[data-vd-houd]')) return;             // alleen vasthouden telt
+  const vd = e.target.closest('[data-vd]'); if(vd) return vdDoe(vd.dataset.vd);
   if(sgOpen && (e.target === $('storingPaneel') || e.target.closest('[data-sg-sluit]'))) return sluitStoring();
   const sg = e.target.closest('[data-storing]'); if(sg){ e.stopPropagation(); return openStoring(sg.dataset.storing); }
   const ep = e.target.closest('[data-eper]'); if(ep){ if(ep.dataset.eper !== ePer.soort || ePer.off) ePeriode(ep.dataset.eper); return; }
@@ -8497,12 +8600,13 @@ async function laadCamBerichten(d){
   try { const r = await kaartKeuzes(d.id, eufyKaart(d, 'play_quick_response'), 'response'); if(r.length){ camBerichten = r; if(camGrootId === d.id) tekenCamGroot(); } } catch(e){}
 }
 function tekenCamKnoppen(d){
+  if(vdHoudEl) return;                                       // niet verversen terwijl iemand een slotknop vasthoudt
   const el = $('camKnoppen');
   if(d.available === false || cap(d,'onoff') === false){
-    return zetHtml(el, d.available === false ? '' : `<button class="st-knop live" data-camdoe="aan">${ic('power')}<span>Camera aanzetten</span></button>`); }
+    return zetHtml(el, (d.available === false ? '' : `<button class="st-knop live" data-camdoe="aan">${ic('power')}<span>Camera aanzetten</span></button>`) + vdCamKnop(d)); }
   const L = camLive && camLive.id === d.id && camLive.stand !== 'fout', b = (doe, icoon, tekst, kl = '', w = '') => `<button class="st-knop ${kl}" data-camdoe="${doe}" data-w="${esc(w)}" ${tekst ? '' : `aria-label="${esc(doe + ' ' + w)}"`}>${icoon ? ic(icoon) : ''}${tekst ? `<span>${esc(tekst)}</span>` : ''}</button>`;
   const stil = (cap(d,'eufy_motion_snoozetime') || 0) > 0, licht = cap(d,'eufy_light_light') === true;
-  let h = L ? b('livestop', 'kruis', 'Stop live', 'stopt') : b('live', 'play', 'Live', 'live');
+  let h = (L ? b('livestop', 'kruis', 'Stop live', 'stopt') : b('live', 'play', 'Live', 'live')) + vdCamKnop(d);
   if(d.class === 'doorbell') h += `<span class="kopje">Zeg:</span>` + camBerichten.slice(0, 4).map(r => b('zeg', 'chat', CAM_BERICHT[r.id] && /^(Excuse|Please|We will)/.test(r.name) ? CAM_BERICHT[r.id] : r.name, '', r.id)).join('');
   if(heeft(d,'eufy_ptz')) h += `<span class="groep">${b('draai', 'links', '', '', 'left')}${b('draai', 'up', '', '', 'up')}${b('draai', 'down', '', '', 'down')}${b('draai', 'rechts', '', '', 'right')}${b('draai', 'ververs', 'Rondkijken', '', 'rotate360')}</span>`;
   if(heeft(d,'eufy_light_light')) h += b('licht', 'bulb', licht ? 'Lamp uit' : 'Lamp aan', licht ? 'on' : '');
