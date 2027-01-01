@@ -2515,7 +2515,7 @@ const CONFIG = {
     // kwp = wattpiek per dakvlak in kW (bijv. 8 panelen × 0,41 = 3,28), helling in graden, azimuth: 0 = zuid, −90 = oost, 90 = west.
     // Zolang kwp leeg is, rekent het dashboard met aannameKwp verdeeld over de vlakken en staat er "aanname" bij.
     zonnepanelen: {
-      vlakken: [ { naam:'Oost', kwp:null, helling:35, azimuth:-90 }, { naam:'West', kwp:null, helling:35, azimuth:90 } ],
+      vlakken: [ { naam:'Oost', kwp:2.25, helling:45, azimuth:-90 }, { naam:'West', kwp:2.25, helling:45, azimuth:90 } ],   // 12 × 375 Wp, 6 per dakvlak; helling geschat van een foto (±5°)
       aannameKwp: 4, rendement: 0.85,
     },
     // Verhuizing: vanaf dit moment meet de P1-meter in het nieuwe huis. Grafieken krijgen hier een lijn,
@@ -2548,9 +2548,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '174';
+const DASHBOARD_VERSIE = '175';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'175', datum:'01-01-2027', punten:[ 'Zon & zelfverbruik: de verwachting rekent nu met jullie echte panelen: 12 × 375 Wp = 4,5 kWp, 6 op het oosten en 6 op het westen (was een aanname van 4 kWp). De dakhelling is geschat op 45° aan de hand van een foto van het huis (was 35°).' ] },
   { v:'174', datum:'01-01-2027', punten:[ 'Salderen is gestopt: nieuwe pagina Zon & zelfverbruik. Tik op het zonblok rechtsonder op het hoofddashboard, of op Zelfverbruik bij Energie.', 'Hoofddashboard: rechtsonder een compacte dagstrook per uur. Groen = stroom over, oranje = zon dekt het verbruik, blauw = van het net; vaag = verwachting. Rechts zie je wat je nu teruglevert of afneemt en hoeveel van de zonnestroom je vandaag zelf gebruikt.', 'Grote weergave: opgewekt, zelf gebruikt (met wat dat bespaart), teruggeleverd (€ 0,01/kWh), van het net en zelfvoorzienend, een grafiek per uur met verwachting, de beste momenten om te verbruiken voor vandaag, morgen en overmorgen, en het zelfverbruik van de afgelopen 7 dagen.', 'De verwachting komt van Open-Meteo (zonkracht op een oost- en westdak). Zolang de SolarEdge nog niet in Homey zit, is de opwek een schatting; teruglevering en afname zijn gemeten met de P1-meter.' ] },
   { v:'173', datum:'30-12-2026', punten:[ 'Oud & nieuw: op de tablet verscheen de nieuwjaarsachtergrond maar 2 seconden, daarna kwam de kerstfoto terug. Een later binnenkomende kerstfoto overschrijft de nieuwjaarsachtergrond nu niet meer.' ] },
   { v:'172', datum:'30-12-2026', punten:[ 'Oud & nieuw: van 27 december t/m 1 januari wordt de kerstkaart op het hoofddashboard een aftelkaart tot middernacht (dagen, uren, minuten, seconden), met de knoppen voor de kerstverlichting.', 'Op 1 januari staat er "Gelukkig nieuwjaar!" met een gouden gloed.', 'Staat er een nieuwjaarsachtergrond klaar, dan komt die in plaats van de kerstachtergrond, met gouden glinsters in plaats van sneeuw.' ] },
@@ -2728,7 +2729,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '01-01-2027 12:39';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '01-01-2027 12:46';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -6599,7 +6600,7 @@ function tekenZon(){
   const pct = T.prod > .05 && T.zelf != null ? Math.round(T.zelf / T.prod * 100) : null;
   const zv = T.verbruik > .05 && T.zelf != null ? Math.round(T.zelf / T.verbruik * 100) : null;
   const kpi = (lbl, waarde, em, kl) => `<div class="zv-kpi"><span>${lbl}</span><b>${waarde}</b><em style="color:${kl}">${em}</em></div>`;
-  const V = ZV.V, vlakTekst = V.vlakken.map(v => `${esc(v.naam)} ${nl(v.kwp, 1)} kWp`).join(' + ');
+  const V = ZV.V, vlakTekst = V.vlakken.map(v => `${esc(v.naam)} ${nl(v.kwp, Math.round(v.kwp * 100) % 10 ? 2 : 1)} kWp`).join(' + ');
   const week = ZV.week.map(d => {
     const p = d.prod > .05 && d.zelf != null ? Math.round(d.zelf / d.prod * 100) : null;
     return `<div class="zv-rij" style="gap:8px;margin:5px 0;flex-wrap:nowrap"><span class="zv-sub" style="width:20px">${d.datum.toLocaleDateString('nl-NL', { weekday:'short' }).slice(0, 2)}</span>
