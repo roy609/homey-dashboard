@@ -1275,6 +1275,9 @@ body[data-kerst="c"] .kerst-kaart { background:linear-gradient(135deg, rgba(255,
 .zv-venster b { color:var(--text-primary); } .zv-venster .zv-doe { margin-top:6px; color:var(--text-secondary); font-size:var(--fs-sm); }
 .zv-balk { height:10px; border-radius:9px; overflow:hidden; display:flex; flex:1; background:rgba(74,222,128,.28); }
 .zv-balk i { background:#F2AC3D; }
+.zv-nol { margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:12.5px; color:var(--text-secondary); }
+.zv-nol .zv-sub { display:block; margin-top:2px; }
+.zv-nol-kaart { grid-template-columns:repeat(2,1fr); }
 .zv-noot { margin-top:10px; font-size:11.5px; color:var(--text-muted); line-height:1.45; }
 .zv-noot b { color:var(--amber); }
 @media (max-width:1100px){ .zv-kpis { grid-template-columns:repeat(2,1fr); } .zv-onder, .zv-venster { grid-template-columns:1fr; } }
@@ -2517,6 +2520,8 @@ const CONFIG = {
     zonnepanelen: {
       vlakken: [ { naam:'Oost', kwp:2.25, helling:45, azimuth:-90 }, { naam:'West', kwp:2.25, helling:45, azimuth:90 } ],   // 12 × 375 Wp, 6 per dakvlak; helling geschat van een foto (±5°)
       aannameKwp: 4, rendement: 0.85,
+      // "Nu of later?": apparaten met een vast programma (verbruik per programma en duur in uren, grove gemiddelden)
+      apparaten: [ { naam:'Vaatwasser', icoon:'🍽️', kwh:1.0, uren:2 }, { naam:'Wasmachine', icoon:'👕', kwh:0.9, uren:2 } ],
     },
     // Verhuizing: vanaf dit moment meet de P1-meter in het nieuwe huis. Grafieken krijgen hier een lijn,
     // sprongen in de meterstanden (andere meter) tellen niet als verbruik, en de pagina vergelijkt oud en nieuw.
@@ -2548,9 +2553,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '175';
+const DASHBOARD_VERSIE = '176';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'176', datum:'01-01-2027', punten:[ 'Nu aanzetten of wachten? Het zonblok op het hoofddashboard zegt nu of je de vaatwasser beter nu aanzet of op een later moment (tot en met morgenavond), met het aandeel eigen zon en wat wachten scheelt.', 'Op de pagina Zon & zelfverbruik staat hetzelfde advies voor de vaatwasser en de wasmachine. Het rekent met de zonverwachting, wat je nu teruglevert en je gewone verbruik.' ] },
   { v:'175', datum:'01-01-2027', punten:[ 'Zon & zelfverbruik: de verwachting rekent nu met jullie echte panelen: 12 × 375 Wp = 4,5 kWp, 6 op het oosten en 6 op het westen (was een aanname van 4 kWp). De dakhelling is geschat op 45° aan de hand van een foto van het huis (was 35°).' ] },
   { v:'174', datum:'01-01-2027', punten:[ 'Salderen is gestopt: nieuwe pagina Zon & zelfverbruik. Tik op het zonblok rechtsonder op het hoofddashboard, of op Zelfverbruik bij Energie.', 'Hoofddashboard: rechtsonder een compacte dagstrook per uur. Groen = stroom over, oranje = zon dekt het verbruik, blauw = van het net; vaag = verwachting. Rechts zie je wat je nu teruglevert of afneemt en hoeveel van de zonnestroom je vandaag zelf gebruikt.', 'Grote weergave: opgewekt, zelf gebruikt (met wat dat bespaart), teruggeleverd (€ 0,01/kWh), van het net en zelfvoorzienend, een grafiek per uur met verwachting, de beste momenten om te verbruiken voor vandaag, morgen en overmorgen, en het zelfverbruik van de afgelopen 7 dagen.', 'De verwachting komt van Open-Meteo (zonkracht op een oost- en westdak). Zolang de SolarEdge nog niet in Homey zit, is de opwek een schatting; teruglevering en afname zijn gemeten met de P1-meter.' ] },
   { v:'173', datum:'30-12-2026', punten:[ 'Oud & nieuw: op de tablet verscheen de nieuwjaarsachtergrond maar 2 seconden, daarna kwam de kerstfoto terug. Een later binnenkomende kerstfoto overschrijft de nieuwjaarsachtergrond nu niet meer.' ] },
@@ -2729,7 +2735,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '01-01-2027 12:46';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '01-01-2027 23:53';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -6510,7 +6516,7 @@ function zvBereken(D){
     if(prod != null && exp != null) prod = Math.max(prod, exp);
     week.push({ datum:new Date(a), exp, imp, prod, zelf:prod != null && exp != null ? prod - exp : null });
   }
-  return { t:nu, uren, basis, tot, dagen, week, gemeten:!!D.gemeten, vwOk:!!D.vw, V, nuVerw:huidig?.verw ?? null };
+  return { t:nu, uren, basis, tot, dagen, week, gemeten:!!D.gemeten, vwOk:!!D.vw, V, nuVerw:huidig?.verw ?? null, vwUur };
 }
 /* Demo: voorbeeldgegevens door dezelfde berekening */
 function zvDemoInvoer(){
@@ -6548,6 +6554,34 @@ function zvNu(){                                             // wat er nu gebeur
   zon = Math.max(zon, terug);
   return { net, terug, zon, gemeten, huis:typeof net === 'number' ? Math.max(0, net + zon) : null };
 }
+/* Nu of later? Welk deel van een programma kan op eigen zon draaien als je nu start,
+   vergeleken met het beste starttijdstip tot en met morgenavond (start tussen 06:00 en 21:00). */
+function zvNuOfLater(app){
+  if(!ZV?.vwOk) return null;
+  const B = ZV.basis, perUur = app.kwh / app.uren, nu = new Date(), u0 = nu.getHours(), rest = 1 - nu.getMinutes() / 60;
+  const N = zvNu(), overNu = (ZV.nuVerw ?? 0) > .02 || ZV.gemeten ? N.terug / 1000 : 0;   // wat je nu teruglevert (kW), alleen overdag
+  const overUur = (dag, u) => Math.max(0, (ZV.vwUur(dag, u) || 0) - B);
+  const dekking = (dag, u, startNu) => {                              // aandeel zon over de duur van het programma
+    let zon = 0;
+    for(let k = 0; k < app.uren; k++){
+      let d = dag, h = u + k; if(h >= 24){ d++; h -= 24; }
+      const over = startNu && k === 0 ? Math.max(overNu, overUur(d, h)) : overUur(d, h);
+      zon += Math.min(perUur, over);
+    }
+    return zon / app.kwh;
+  };
+  const nuD = dekking(0, u0, true);
+  let best = null;
+  for(const dag of [0, 1]) for(let u = dag ? 6 : u0 + 1; u <= 21; u++){
+    const d = dekking(dag, u);
+    if(!best || d > best.d + .05) best = { dag, u, d };
+  }
+  const winst = best ? (best.d - nuD) * app.kwh * (CONFIG.energie.tarieven.stroom - CONFIG.energie.tarieven.terug) : 0;
+  if(nuD >= .5 && (!best || best.d - nuD < .15)) return { soort:'nu', kort:'nu aanzetten', lang:`≈ ${Math.round(nuD * 100)}% op eigen zon`, nuD, best };
+  if(best && best.d >= .3 && best.d - nuD >= .15)
+    return { soort:'later', kort:`beter ${best.dag ? 'morgen' : 'vandaag'} ${zvUur(best.u)}:00`, lang:`≈ ${Math.round(best.d * 100)}% op zon (nu ${Math.round(nuD * 100)}%) · scheelt ≈ ${euro(winst)}`, nuD, best };
+  return { soort:'maakt-niet-uit', kort:'maakt niet uit', lang:'ook morgen te weinig zon · zet aan wanneer het uitkomt', nuD, best };
+}
 function tekenZonBlok(){
   const el = $('zvHome'); if(!el) return;
   if(!ZV){ el.hidden = true; return; }
@@ -6561,7 +6595,11 @@ function tekenZonBlok(){
       ${N.huis != null ? `<span class="zv-sub">huis ${zvW(N.huis)}</span>` : ''}</div>${pil}</div>
     <div class="zv-strip">${ZV.uren.map(h => `<i style="background:${zvKleur(h, ZV.basis)};opacity:${h.toekomst ? .35 : 1};${h.u === nuUur ? 'outline:2px solid #fff;outline-offset:1px' : ''}"></i>`).join('')}</div>
     <div class="zv-strip-as">${ZV.uren.map(h => `<span>${h.u % 6 === 0 ? zvUur(h.u) : ''}</span>`).join('')}</div>
-    <div class="zv-leg"><span><i style="background:${ZV_K.over}"></i>over</span><span><i style="background:${ZV_K.zelf}"></i>zon ≈ verbruik</span><span><i style="background:${ZV_K.net}"></i>net</span><span>vaag = verwacht</span>${pct != null ? `<span style="margin-left:auto;color:${ZV_K.zelf};font-weight:700">vandaag ${schat}${pct}% zelf gebruikt</span>` : ''}</div>`;
+    <div class="zv-leg"><span><i style="background:${ZV_K.over}"></i>over</span><span><i style="background:${ZV_K.zelf}"></i>zon ≈ verbruik</span><span><i style="background:${ZV_K.net}"></i>net</span><span>vaag = verwacht</span>${pct != null ? `<span style="margin-left:auto;color:${ZV_K.zelf};font-weight:700">vandaag ${schat}${pct}% zelf gebruikt</span>` : ''}</div>${(() => {
+      const app = (CONFIG.energie.zonnepanelen?.apparaten || [])[0], a = app && zvNuOfLater(app); if(!a) return '';
+      const kl = a.soort === 'nu' ? '#86EFAC' : a.soort === 'later' ? ZV_K.zelf : 'var(--text-muted)';
+      return `<div class="zv-nol"><span>${app.icoon} ${esc(app.naam)}:</span> <b style="color:${kl}">${a.kort}</b> <span class="zv-sub">${a.lang}</span></div>`;
+    })()}`;
 }
 function zvGrafiek(w, h){
   const U = ZV.uren, B = ZV.basis, pad = { l:34, r:8, t:16, b:20 }, W = w - pad.l - pad.r, H = h - pad.t - pad.b;
@@ -6621,7 +6659,12 @@ function tekenZon(){
       <div class="zv-leg"><span><i style="background:${ZV_K.zelf}"></i>zelf gebruikt</span><span><i style="background:${ZV_K.net};opacity:.7"></i>van het net</span><span><i style="background:${ZV_K.over}"></i>over (terug voor ${euro(TR.terug)})</span><span><i style="background:${ZV_K.zon};height:2px;width:14px"></i>zon (stippel = verwacht)</span><span>vaag = verwacht</span></div>
     </div>
     <div class="zv-onder">
-      <div class="card"><div class="card-title">Slim verbruiken · beste momenten</div>
+      <div class="card"><div class="card-title">Nu aanzetten of wachten?</div>
+        <div class="zv-venster zv-nol-kaart">${(CONFIG.energie.zonnepanelen?.apparaten || []).map(app => { const a = zvNuOfLater(app); if(!a) return '';
+          const kl = a.soort === 'nu' ? '#86EFAC' : a.soort === 'later' ? ZV_K.zelf : 'var(--text-secondary)';
+          return `<div><b>${app.icoon} ${esc(app.naam)}</b><div style="color:${kl};font-weight:700;margin-top:4px">${a.kort.replace(/^./, c => c.toUpperCase())}</div><div class="zv-sub">${a.lang}</div></div>`; }).join('') || '<span class="leeg">Verwachting niet geladen</span>'}</div>
+        <div class="zv-noot">Kijkt tot en met morgenavond naar het beste starttijdstip (start tussen 06:00 en 21:00), uitgaande van ${(CONFIG.energie.zonnepanelen?.apparaten || []).map(a => `${esc(a.naam.toLowerCase())} ≈ ${nl(a.kwh, 1)} kWh in ${a.uren} uur`).join(' en ')}. Stuur je huis op dat moment meer dan gewoonlijk, dan is het aandeel zon lager.</div>
+        <div class="card-title" style="margin-top:14px">Slim verbruiken · beste momenten</div>
         <div class="zv-venster">${ZV.dagen.map(d => { const a = zvAdvies(d); return `<div><b>${a.titel}</b><div class="zv-sub">${a.sub}</div><div class="zv-doe">${a.doe}</div></div>`; }).join('')}</div>
         <div class="zv-noot">Elk kWh dat je zelf gebruikt, scheelt ${euro(TR.stroom)}; terugleveren levert ${euro(TR.terug)} op. Verbruik daarom zoveel mogelijk als de zon schijnt.</div></div>
       <div class="card"><div class="card-title">Zelfverbruik · afgelopen 7 dagen</div>${week}
