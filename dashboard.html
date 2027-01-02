@@ -2586,9 +2586,10 @@ const CONFIG = {
 /* ═════════════════════════════════════════════
    INSTELLINGEN (bewaard in de browser, nooit in de code)
 ═════════════════════════════════════════════ */
-const DASHBOARD_VERSIE = '177';
+const DASHBOARD_VERSIE = '178';
 /* Wat is er nieuw — nieuwste bovenaan. Bij elke publicatie een regel erbij. */
 const WIJZIGINGEN = [
+  { v:'178', datum:'02-01-2027', punten:[ 'Nu aanzetten of wachten: vandaag krijgt nu voorrang. "Beter morgen" verschijnt alleen als morgen minstens 25 procentpunt meer zon geeft dan het beste moment vandaag; anders zie je het beste moment van vandaag of "nu aanzetten".', 'Onder het advies staan nu de opties naast elkaar: nu, het beste moment vandaag en morgen, elk met het aandeel eigen zon.' ] },
   { v:'177', datum:'01-01-2027', punten:[ 'Nu aanzetten of wachten? Het zonblok op het hoofddashboard zegt nu of je de vaatwasser beter nu aanzet of op een later moment (tot en met morgenavond), met het aandeel eigen zon en wat wachten scheelt.', 'Op de pagina Zon & zelfverbruik staat hetzelfde advies voor de vaatwasser en de wasmachine. Het rekent met de zonverwachting, wat je nu teruglevert en je gewone verbruik.' ] },
   { v:'176', datum:'01-01-2027', punten:[ 'Voordeurslot: de stand staat bovenaan het hoofddashboard en in een eigen kaart onder de tegels. Op slot doen gaat met één tik; van slot halen en openen alleen door de knop vast te houden.', 'Bij de deurbel staat nu een knop om de voordeur te openen (vasthouden).', 'Hangt het touwtje uit de brievenbus, dan staat er op elke pagina een rode balk met een knop om het binnen te halen.', 'Een lege batterij van het slot verschijnt bij Nu belangrijk.' ] },
   { v:'175', datum:'01-01-2027', punten:[ 'Zon & zelfverbruik: de verwachting rekent nu met jullie echte panelen: 12 × 375 Wp = 4,5 kWp, 6 op het oosten en 6 op het westen (was een aanname van 4 kWp). De dakhelling is geschat op 45° aan de hand van een foto van het huis (was 35°).' ] },
@@ -2769,7 +2770,7 @@ const WIJZIGINGEN = [
   { v:'56', datum:'27-10-2026', punten:[
     'Dashboard wordt via GitHub bijgewerkt: de tablet haalt nieuwe versies zelf op.' ] },
 ];
-const DASHBOARD_DATUM = '01-01-2027 23:54';   // moment van publiceren (Nederlandse tijd)
+const DASHBOARD_DATUM = '02-01-2027 10:05';   // moment van publiceren (Nederlandse tijd)
 /* Nieuwe versie op GitHub? Dan herladen (alleen als de pagina via de lader op de Homey draait). */
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Roy609/homey-dashboard/main/';
 async function checkNieuweVersie(){
@@ -6672,16 +6673,20 @@ function zvNuOfLater(app){
     return zon / app.kwh;
   };
   const nuD = dekking(0, u0, true);
-  let best = null;
-  for(const dag of [0, 1]) for(let u = dag ? 6 : u0 + 1; u <= 21; u++){
-    const d = dekking(dag, u);
-    if(!best || d > best.d + .05) best = { dag, u, d };
-  }
-  const winst = best ? (best.d - nuD) * app.kwh * (CONFIG.energie.tarieven.stroom - CONFIG.energie.tarieven.terug) : 0;
-  if(nuD >= .5 && (!best || best.d - nuD < .15)) return { soort:'nu', kort:'nu aanzetten', lang:`≈ ${Math.round(nuD * 100)}% op eigen zon`, nuD, best };
-  if(best && best.d >= .3 && best.d - nuD >= .15)
-    return { soort:'later', kort:`beter ${best.dag ? 'morgen' : 'vandaag'} ${zvUur(best.u)}:00`, lang:`≈ ${Math.round(best.d * 100)}% op zon (nu ${Math.round(nuD * 100)}%) · scheelt ≈ ${euro(winst)}`, nuD, best };
-  return { soort:'maakt-niet-uit', kort:'maakt niet uit', lang:'ook morgen te weinig zon · zet aan wanneer het uitkomt', nuD, best };
+  const beste = (dag, van) => { let b = null; for(let u = van; u <= 21; u++){ const d = dekking(dag, u); if(!b || d > b.d + .05) b = { dag, u, d }; } return b; };
+  const vand = beste(0, u0 + 1), morg = beste(1, 6);                 // vandaag heeft voorrang: de vroegste goede start telt
+  const pc = d => Math.round(d * 100) + '%';
+  const eur = (d1, d0) => euro(Math.max(0, d1 - d0) * app.kwh * (CONFIG.energie.tarieven.stroom - CONFIG.energie.tarieven.terug));
+  const opties = [vand && vand.d >= .1 ? `vandaag ${zvUur(vand.u)}:00 ${pc(vand.d)}` : null, morg && morg.d >= .1 ? `morgen ${zvUur(morg.u)}:00 ${pc(morg.d)}` : null].filter(Boolean).join(' · ');
+  const vergelijk = `nu ${pc(nuD)} zon${opties ? ' · ' + opties : ''}`;
+  const vandD = vand ? vand.d : 0, morgD = morg ? morg.d : 0, vandaagBest = Math.max(nuD, vandD);
+  // een hele dag wachten alleen als morgen duidelijk beter is (minstens 25 procentpunt meer zon)
+  if(morg && morgD >= .3 && morgD - vandaagBest >= .25)
+    return { soort:'later', kort:`beter morgen ${zvUur(morg.u)}:00`, lang:`${vergelijk} · wachten scheelt ≈ ${eur(morgD, vandaagBest)}`, nuD, best:morg };
+  if(vand && vandD >= .3 && vandD - nuD >= .15)
+    return { soort:'later', kort:`beter vandaag ${zvUur(vand.u)}:00`, lang:`${vergelijk} · scheelt ≈ ${eur(vandD, nuD)}`, nuD, best:vand };
+  if(nuD >= .3) return { soort:'nu', kort:'nu aanzetten', lang:vergelijk, nuD, best:vand };
+  return { soort:'maakt-niet-uit', kort:'maakt niet uit', lang:`${vergelijk} · te weinig zon om op te wachten`, nuD, best:vand || morg };
 }
 function tekenZonBlok(){
   const el = $('zvHome'); if(!el) return;
@@ -6764,7 +6769,7 @@ function tekenZon(){
         <div class="zv-venster zv-nol-kaart">${(CONFIG.energie.zonnepanelen?.apparaten || []).map(app => { const a = zvNuOfLater(app); if(!a) return '';
           const kl = a.soort === 'nu' ? '#86EFAC' : a.soort === 'later' ? ZV_K.zelf : 'var(--text-secondary)';
           return `<div><b>${app.icoon} ${esc(app.naam)}</b><div style="color:${kl};font-weight:700;margin-top:4px">${a.kort.replace(/^./, c => c.toUpperCase())}</div><div class="zv-sub">${a.lang}</div></div>`; }).join('') || '<span class="leeg">Verwachting niet geladen</span>'}</div>
-        <div class="zv-noot">Kijkt tot en met morgenavond naar het beste starttijdstip (start tussen 06:00 en 21:00), uitgaande van ${(CONFIG.energie.zonnepanelen?.apparaten || []).map(a => `${esc(a.naam.toLowerCase())} ≈ ${nl(a.kwh, 1)} kWh in ${a.uren} uur`).join(' en ')}. Stuur je huis op dat moment meer dan gewoonlijk, dan is het aandeel zon lager.</div>
+        <div class="zv-noot">Vergelijkt nu starten met het beste moment later vandaag en morgen (start tussen 06:00 en 21:00). Een hele dag wachten raadt het alleen aan als morgen minstens 25 procentpunt meer zon geeft. Dit gaat uit van ${(CONFIG.energie.zonnepanelen?.apparaten || []).map(a => `${esc(a.naam.toLowerCase())} ≈ ${nl(a.kwh, 1)} kWh in ${a.uren} uur`).join(' en ')}. Stuur je huis op dat moment meer dan gewoonlijk, dan is het aandeel zon lager.</div>
         <div class="card-title" style="margin-top:14px">Slim verbruiken · beste momenten</div>
         <div class="zv-venster">${ZV.dagen.map(d => { const a = zvAdvies(d); return `<div><b>${a.titel}</b><div class="zv-sub">${a.sub}</div><div class="zv-doe">${a.doe}</div></div>`; }).join('')}</div>
         <div class="zv-noot">Elk kWh dat je zelf gebruikt, scheelt ${euro(TR.stroom)}; terugleveren levert ${euro(TR.terug)} op. Verbruik daarom zoveel mogelijk als de zon schijnt.</div></div>
